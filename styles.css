@@ -117,12 +117,9 @@
    * --fs-body: 1.44 on phones, 1.51 from 789) at the excerpt's size. */
   --lh-tile-copy: calc(clamp(20.16px, calc(20.16px + 9.19 * var(--t)), 24.51px) + 1.44 * var(--phone-plus)); /* 21.6 / 24.28 / 24.51 */
 
-  /* work: /work/ sizes, 43.2 / 32.56px at 770 and 46 / 34.25px at 1456
-   * (About Beige x-height = the original's; px ends hit the targets) */
   /* Listing pages: header -> title capitals, 45.9 on phones, 69.6 at 789,
    * 73 from 847 (the /work/ title's before the two were made one). */
   --listing-title-cap: clamp(45.9px, calc(45.9px + 52.87 * var(--t)), 73.05px);
-  --fs-work-cap: calc(clamp(15.75px, calc(15.75px + 39.37 * var(--t)), 34.25px) + var(--phone-plus));
 
   /* Sizes, 390 -> 1280 */
   --nav-pad-block: clamp(12px, calc(12px + .6 * var(--tp)), 12.6px);
@@ -561,10 +558,13 @@ a { color: inherit; }
  * .ak-post-grid-item). Two columns: 32px at a 325px column (768, = the quote
  * tile text) -> 37.4px at 397 (980, = the widest single column) -> 41.6px at
  * 554 (1456), capped; the 761-979 segment is in the tablet block. One
- * column: 30px at a 540px column. */
+ * column: 30px at a 540px column. The project captions on the home page
+ * scale by the same rule (--fs-tile-head, see .ak-work-tile-title). */
+.ak-post-title,
+.ak-work-tile-title { --fs-tile-head: min(41.6px, calc(26.78px + 2.675cqi)); }
 .ak-post-title {
   font-family: var(--serif);
-  font-size: min(41.6px, calc(26.78px + 2.675cqi));
+  font-size: var(--fs-tile-head);
   font-weight: var(--w-normal);
   color: #000;
   margin: 0 0 min(17.6px, max(calc(12px - 8.594 * var(--t)), calc(3.268px + 11.966 * var(--t))));
@@ -1059,31 +1059,46 @@ a { color: inherit; }
   max-width: 760px;
   margin: 0 auto calc(30px + var(--space-4));
 }
-/* Two explicit columns (also while work.js hides tiles). The gap is a
- * percentage of the grid like the original's span margin: 30.24px at
- * 1456. An odd last tile sits in the left column (the original shifted it
- * right by one gap). */
+/* Two columns. The gap is a percentage of the grid like the original's span
+ * margin: 30.24px at 1456. Without Masonry (CDN blocked, or phones) this is
+ * a CSS grid with tiles top-aligned in rows. When Masonry loads, js/work.js
+ * adds `.is-masonry`: a block box whose tiles Masonry positions, column
+ * width and gutter measured from the two empty sizers below. An odd last
+ * tile sits in the left column (the original shifted it right by one gap). */
 .ak-work-grid {
   --work-gap: 2.5641%;
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 var(--work-gap);
+  align-items: start;
 }
-.ak-work-tile { display: flex; flex-direction: column; }
+.ak-work-grid.is-masonry { display: block; position: relative; }
+.ak-work-grid-sizer { width: calc((100% - var(--work-gap)) / 2); }
+.ak-work-grid-gutter { width: var(--work-gap); }
+.ak-work-grid-sizer,
+.ak-work-grid-gutter { position: absolute; height: 0; }
+.ak-work-grid:not(.is-masonry) :is(.ak-work-grid-sizer, .ak-work-grid-gutter) { display: none; }
+.ak-work-grid.is-masonry .ak-work-tile { width: calc((100% - var(--work-gap)) / 2); }
+/* A size container, so the caption scales with its column (cqi). */
+.ak-work-tile { display: flex; flex-direction: column; container-type: inline-size; }
+.ak-work-tile[hidden] { display: none; }
 .ak-work-tile a { text-decoration: none; color: inherit; }
-/* 3:2 like the original thumbs; cover crops images of another shape. */
-.ak-work-tile img { width: 100%; aspect-ratio: 3 / 2; height: auto; object-fit: cover; display: block; }
+/* Each cover at its own aspect ratio, uncropped. */
+.ak-work-tile img { width: 100%; height: auto; display: block; }
 /* Baseline = image bottom + 46.7 / 44.1; next image = baseline + 41 / 38.2.
- * Long captions wrap (at 770 "ZEIT MAGAZIN iPad App" takes two lines). */
+ * Long captions wrap.
+ * Size: the Notes tile headline's (--fs-tile-head, so it follows the column
+ * the same way) at 34.25 / 41.6 of it: 34.25px at 1456, the original's
+ * /work/ caption (About Beige x-height). */
 .ak-work-tile-title {
   padding: calc(clamp(10px, calc(10px + 3.84 * var(--t)), 12.26px) + var(--lh) * .075) 0
     calc(clamp(29.01px, calc(29.01px + 2.699 * var(--t)), 32.24px) + var(--lh) * .075);
   text-align: center;
   font-family: var(--serif);
-  font-size: var(--fs-work-cap);
+  font-size: calc(var(--fs-tile-head) * 34.25 / 41.6);
   font-weight: var(--w-normal);
-  --lh: calc(clamp(19.06px, calc(19.06px + 50.25 * var(--t)), 43.2px) + 1.21 * var(--phone-plus));
+  --lh: 1.2613em; /* 43.2 / 34.25 */
   line-height: calc(var(--lh) * .85);
   color: #000;
 }
@@ -1457,7 +1472,8 @@ a { color: inherit; }
   .ak-post-body-wrap { grid-template-columns: 18.6464% calc(78.5912% - var(--post-empty)); column-gap: 2.7624%; }
   .ak-hero p { max-width: 82.8729%; }
   /* home: tile title 32px at a 325px column -> 37.4px at 397 */
-  .ak-post-title { font-size: calc(7.625px + 7.5cqi); }
+  .ak-post-title,
+  .ak-work-tile-title { --fs-tile-head: calc(7.625px + 7.5cqi); }
   .ak-post-grid .ak-quote { --fs-tq: min(33.4px, calc(23.208px + 2.25cqi)); } /* 20.92 + 30% of the title */
 }
 
@@ -1491,7 +1507,8 @@ a { color: inherit; }
   /* Tile headlines one column: the title 30px at a 540px column, the quote
    * with the viewport; both 10% larger on phones (columns up to 402px, 430
    * wide), the extra fading out by 760 (a 672px column) to the sizes before. */
-  .ak-post-title { font-size: calc(5.556cqi + min(.5556cqi, max(0px, calc(5.553px - .8258cqi))) + var(--phone-plus)); }
+  .ak-post-title,
+  .ak-work-tile-title { --fs-tile-head: calc(5.556cqi + min(.5556cqi, max(0px, calc(5.553px - .8258cqi))) + var(--phone-plus)); }
   .ak-post-grid .ak-quote {
     --tq: clamp(1.125rem, calc(15.75px + 39.2 * var(--t)), 33.4px);
     --tq-boost: min(calc(.1 * var(--tq)), max(0px, calc(4.354px - .6474cqi)));
@@ -1501,6 +1518,10 @@ a { color: inherit; }
   .ak-post-grid .ak-quote-text { --lh: calc(clamp(22.05px, calc(22.05px + 43.47 * var(--t)), 44.75px) + 1.4 * (var(--tq-boost) + var(--phone-plus))); }
 
   .ak-work-grid { grid-template-columns: 1fr; }
+  /* One column if Masonry started on a wider window (it relayouts on resize). */
+  .ak-work-grid.is-masonry .ak-work-tile,
+  .ak-work-grid-sizer { width: 100%; }
+  .ak-work-grid-gutter { width: 0; }
 
   .ak-post-body-wrap { grid-template-columns: 1fr; row-gap: var(--space-5); }
   .ak-hero p { max-width: none; }

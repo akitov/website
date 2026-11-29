@@ -516,7 +516,9 @@ function workPage(projects) {
       <div class="ak-pills" data-pills>
         ${pills}
       </div>
-      <div class="ak-work-grid" data-work-grid>${tiles}
+      <div class="ak-work-grid" data-work-grid>
+        <div class="ak-work-grid-sizer" aria-hidden="true"></div>
+        <div class="ak-work-grid-gutter" aria-hidden="true"></div>${tiles}
       </div>
     </main>`;
   return page({
@@ -525,7 +527,11 @@ function workPage(projects) {
     description: SITE_DESCRIPTION,
     nav: 'work',
     main,
-    scripts: '    <script type="module" src="/js/work.js"></script>',
+    scripts: [
+      '<script src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js"></script>',
+      '<script src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js"></script>',
+      '<script type="module" src="/js/work.js"></script>',
+    ].map((l) => `    ${l}`).join('\n'),
   });
 }
 

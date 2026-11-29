@@ -128,9 +128,11 @@ behaviour:
 - `js/home.js`: masonry layout of the post cards (notes and category pages).
   Column and gutter widths come from CSS: Masonry measures the first card
   and the empty `.ak-post-grid-gutter` sizer that the build puts in the grid
-- `js/work.js`: the project pills on the home page, which filter without leaving
-  the page (a filtered grid gets `is-filtered`, which drops the odd last
-  tile's offset)
+- `js/work.js`: the home page. Masonry layout of the project tiles, so each
+  cover keeps its own aspect ratio (column and gutter widths come from the
+  empty `.ak-work-grid-sizer` and `.ak-work-grid-gutter` in the grid), and the
+  project pills, which filter without leaving the page (hidden tiles drop out
+  of the layout)
 
 All styling is in `styles.css`.
 
