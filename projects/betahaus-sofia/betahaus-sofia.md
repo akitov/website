@@ -46,8 +46,8 @@ During the day our inhabitants use the cafe on the ground floor to mingle with t
 
 ![Betacafé](beta-05.jpg)
 
-## Redesign proposal
+## Website redesign
 
-Redesign proposal for the website for the global betahaus network.
+Redesign of the website for the global betahaus network.
 
-![Redesign proposal](beta-06.jpg)
+![Website redesign](beta-06.jpg)
