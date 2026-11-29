@@ -239,10 +239,12 @@ function topLevelPs(html) {
 }
 /* Headings get --lsb at --w-bold, their weight. The drop cap's paragraph (a
  * post's first child, a project's first <p>, as the CSS selects them) gets
- * --dc-lsb at the drop cap weight. */
-function opticalEdges(html, dropcap) {
+ * --dc-lsb at the drop cap weight; without `dropcap`, only the headings.
+ * `headings` names their weight when it isn't bold (gallery captions). */
+function opticalEdges(html, dropcap, headings = 'bold') {
   html = html.replace(/<(h[2-6])((?:\s[^>]*)?)>([\s\S]*?)<\/\1>/g, (_, tag, attrs, inner) =>
-    `<${tag}${attrs} style="--lsb:${bearing(BEARINGS.bold, firstGlyph(inner))}">${inner}</${tag}>`);
+    `<${tag}${attrs} style="--lsb:${bearing(BEARINGS[headings], firstGlyph(inner))}">${inner}</${tag}>`);
+  if (!dropcap) return html; // headings only (project gallery captions)
   const [at] = topLevelPs(html);
   if (at === undefined || (dropcap === 'first-child' && html.slice(0, at).trim())) return html;
   const gt = html.indexOf('>', at);
@@ -528,8 +530,38 @@ function workPage(projects) {
   });
 }
 
+/* A project body with images on lines of their own reads as the original's
+ * gallery: the intro (everything before the first heading or image), then
+ * rows of caption + image. Each image closes a row; the headings and text
+ * since the previous image are its caption, beside it on the left (none is
+ * fine, the image keeps its column). A body without such images is just
+ * the intro, as before. */
+// marked's tokens carry text already HTML-escaped; img() escapes it again.
+const unescapeHtml = (s) => s.replace(/&(quot|#39|lt|gt|amp);/g, (_, e) => ({ quot: '"', '#39': "'", lt: '<', gt: '>', amp: '&' })[e]);
+function projectSections(body) {
+  const tokens = marked.lexer(body);
+  const parse = (list) => marked.parser(Object.assign(list, { links: tokens.links }));
+  const isImage = (t) => t.type === 'paragraph' && t.tokens.length === 1 && t.tokens[0].type === 'image';
+  if (!tokens.some(isImage)) return { intro: parse(tokens), rows: '' };
+  const start = tokens.findIndex((t) => t.type === 'heading' || isImage(t));
+  const rows = [];
+  let caption = [];
+  const row = (image) => {
+    const text = caption.filter((t) => t.type !== 'space');
+    rows.push(`<div class="ak-project-row">
+          <div class="ak-project-caption">${text.length ? opticalEdges(parse(text), null, 'normal') : ''}</div>
+          <div class="ak-project-shot">${image ? img(image.href, unescapeHtml(image.text)) : ''}</div>
+        </div>`);
+    caption = [];
+  };
+  for (const t of tokens.slice(start)) isImage(t) ? row(t.tokens[0]) : caption.push(t);
+  if (caption.some((t) => t.type !== 'space')) row(null);
+  return { intro: parse(tokens.slice(0, start)), rows: `<div class="ak-project-gallery-rows">\n        ${rows.join('\n        ')}\n      </div>` };
+}
+
 function projectPage(p, prev, next) {
   const fm = p.fm;
+  const { intro, rows } = projectSections(p.body);
   const dl = [
     fm.client && `<dt>Client:</dt><dd>${esc(fm.client)}</dd>`,
     fm.position && `<dt>Position:</dt><dd>${esc(fm.position)}</dd>`,
@@ -543,15 +575,16 @@ function projectPage(p, prev, next) {
       <div class="ak-project-body-wrap">
         <div class="ak-project-main">
           ${p.images[0] ? img(p.images[0], title) : ''}
-          <div class="ak-project-body">${opticalEdges(marked.parse(p.body), 'first-of-type')}</div>
+          <div class="ak-project-body">${opticalEdges(intro, 'first-of-type')}</div>
           ${p.images.length > 1 ? `<div class="ak-project-gallery">${p.images.slice(1).map((s) => img(s, title)).join('')}</div>` : ''}
         </div>
         <aside class="ak-project-side">
           <h3>${esc(title.toLowerCase())}</h3>
           <dl>${dl}</dl>
-          ${fm.link ? `<a class="ak-project-link" href="${esc(fm.link)}" target="_blank" rel="noopener">View Project</a>` : ''}
+          ${fm.link ? `<a class="ak-arrow-link" href="${esc(fm.link)}" target="_blank" rel="noopener">View Project</a>` : ''}
         </aside>
       </div>
+      ${rows}
       </div>
     </main>`;
   return page({

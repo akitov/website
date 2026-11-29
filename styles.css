@@ -147,6 +147,7 @@
   --fs-body:      calc(clamp(15px,   calc(15px   +  4.684 * var(--t)), 18.2px) + var(--phone-plus));  /* 16 / 17.1 / 18.2 */
   --fs-side:      clamp(12px,   calc(12px   +  4.461 * var(--t)), 15px);    /* 12 / 14 / 15 */
   --lh-body:      calc(clamp(21.6px, calc(21.6px + 9.414 * var(--t)), 27.54px) + 1.44 * var(--phone-plus)); /* 23 / 25.82 / 27.54: 90% of the original's 24 / 28.69 / 30.6, + 1.44 x the phone extra */
+  --p-gap-body:   max(calc(15px - 6.692 * var(--t)), min(calc(11.52px + 1.067 * var(--t)), 12.8px)); /* paragraph gap in post copy (and the about bio): 15 / 12 / 12.8 */
   /* Three-line drop cap: its cap height (.72em) = two lines + one body cap height. */
   --fs-dropcap:   calc(var(--fs-body) + 2 * var(--lh-body) / .72);            /* 80 / 88.8 / 94.7 */
   /* h2 = 0.80 x the hero title, h3 = 0.66 x (phones keep 21 / 16.6) */
@@ -597,11 +598,14 @@ a { color: inherit; }
   margin-top: 14px;
 }
 /* "Read More..." on cards is red (prev / next links are .ak-prevnext-link now). */
-.ak-post-grid .ak-arrow-link { color: var(--accent); }
+.ak-post-grid .ak-arrow-link,
+.ak-project-side .ak-arrow-link { color: var(--accent); }
 /* "Read More..." on cards: original .btn.btn-link, bold, padding 4px 12px,
  * 1px border, red underline. The excerpt's size; the underline .444em below
- * the text box (7.2px at 16.2px, the desktop gap) at every width. */
-.ak-post-grid .ak-arrow-link {
+ * the text box (7.2px at 16.2px, the desktop gap) at every width. A project
+ * page's "View Project" is the same link. */
+.ak-post-grid .ak-arrow-link,
+.ak-project-side .ak-arrow-link {
   display: block;
   width: fit-content;
   font-size: var(--fs-tile-copy);
@@ -903,7 +907,7 @@ a { color: inherit; }
   color: #555;
 }
 .ak-post-body > :first-child { margin-top: 0; }
-.ak-post-body p { margin: 0 0 max(calc(15px - 6.692 * var(--t)), min(calc(11.52px + 1.067 * var(--t)), 12.8px)); } /* 15 / 12 / 12.8 */
+.ak-post-body p { margin: 0 0 var(--p-gap-body); }
 .ak-post-body strong,
 .ak-post-body b { font-weight: var(--w-heavy); }
 /* Drop cap, posts and projects (same copy settings): three lines tall at any
@@ -1117,25 +1121,70 @@ a { color: inherit; }
   margin: 0 0 30px;
   font-weight: normal;
 }
+/* Details: the blog post sidebar's metadata (.ak-side-meta), left aligned:
+ * --fs-side, 415, #555, lines 1.4 apart, items .5em apart; the labels in the
+ * weight and colour of its date (610, #000). */
 .ak-project-side dl {
   font-family: var(--sans);
-  font-size: calc(0.75rem + var(--phone-plus));
-  line-height: 1.6;
-  color: #444;
+  font-size: var(--fs-side);
+  font-weight: 415;
+  color: #555;
+  line-height: calc(1.4 * var(--fs-side));
   margin: 0;
 }
-.ak-project-side dt { font-weight: var(--w-heavy); }
-.ak-project-side dd { margin: 0 0 15px; }
-.ak-project-link {
-  display: inline-block;
-  color: var(--accent);
-  text-decoration: none;
+.ak-project-side dt { font-weight: 610; color: #000; }
+.ak-project-side dt:not(:first-child) { margin-top: .5em; }
+.ak-project-side dd { margin: 0; }
+
+/* Gallery rows (scripts/build.mjs, projectSections): the original's
+ * section.project, one bootstrap .row-fluid per image, measured at 1456 and
+ * 768. Columns .span3 / .span9 (23.077% / 74.359%, gutter 2.564%: 272 / 30 /
+ * 877px at 1456); below 768 (bootstrap-responsive) they stack, the caption
+ * above its image. Spacing and the heading's line spacing are the original's
+ * rem values in px at its root size (--rem-orig: 14 on phones, 15 at 768,
+ * 16 at 1456 and up, as the fidelity plans convert). Type takes the tokens
+ * already mapped from
+ * the same original rules (About Beige sized by x-height):
+ *   caption heading = h4 (SSP 300, 1.55rem, line-height 150%, #222, margin
+ *     .8rem 0 .5333rem) = the hero subtitle's rule: --fs-hero-sub, --w-normal
+ *   caption text = body Helvetica 1rem / 1.6rem, #555 = the home excerpt's
+ *     rule: --fs-tile-copy, 360, --lh-tile-copy
+ *   .image-details { border-top: 1px solid #aaa; margin-bottom: 1.5rem }
+ *   .ngg-gallery-thumbnail img { margin: 0 0 1rem }
+ *   section.project { margin-top: 3em }, after the intro row. */
+.ak-project-body-wrap:has(+ .ak-project-gallery-rows) .ak-project-body { margin-bottom: 0; }
+.ak-project-gallery-rows {
+  --rem-orig: calc(clamp(14px, calc(14px + var(--tp)), 15px) + clamp(0px, var(--t2), 1px));
+  margin-top: calc(3 * var(--rem-orig));
+}
+.ak-project-row {
+  display: grid;
+  grid-template-columns: 23.077% 74.359%;
+  column-gap: 2.564%;
+  align-items: start;
+}
+.ak-project-caption:not(:empty) { border-top: 1px solid #aaa; margin-bottom: calc(1.5 * var(--rem-orig)); }
+.ak-project-caption h2,
+.ak-project-caption h3 {
   font-family: var(--serif);
-  font-size: calc(1rem + var(--phone-plus));
-  padding-bottom: 4px;
-  border-bottom: 2px solid var(--accent);
-  font-weight: var(--w-heavy);
-  margin-top: 6px;
+  font-size: var(--fs-hero-sub);
+  font-weight: var(--w-normal);
+  line-height: calc(2.325 * var(--rem-orig)); /* 150% of 1.55rem: 37.2 / 34.9 */
+  color: #222;
+  margin: calc(.8 * var(--rem-orig)) 0 calc(.5333 * var(--rem-orig));
+}
+.ak-project-caption p {
+  font-family: var(--serif);
+  font-size: calc(var(--fs-tile-copy) + var(--phone-plus));
+  font-weight: 360;
+  line-height: var(--lh-tile-copy);
+  color: #555;
+  margin: 0;
+}
+.ak-project-caption a { color: var(--accent); text-decoration: none; }
+.ak-project-shot img { width: 100%; height: auto; margin: 0 0 var(--rem-orig); }
+@media (max-width: 767px) {
+  .ak-project-row { grid-template-columns: 100%; }
 }
 
 /* ----------------------------- ABOUT PAGE ----------------------------- */
@@ -1212,20 +1261,35 @@ a { color: inherit; }
 }
 .ak-about-social .ak-icon { margin-right: .05em; } /* + the space */
 
-/* Body copy: Helvetica 1rem / 1.6rem #555 in the original; paragraphs were
- * <br><br>, so one blank line between them. */
-.ak-about-bio p,
+/* Bio: the blog post copy (size, leading, colour, paragraph gap). Its
+ * margins keep the first and last baselines where the original's smaller
+ * copy (--ab-body / --ab-lh) put them, so the gaps to the links above and
+ * to "Most endorsed" below don't change. */
+.ak-about-bio {
+  --bio-half: calc((var(--ab-lh) - var(--lh-body)) / 2);
+  --bio-cap: calc(.375 * (var(--ab-body) - var(--fs-body)));
+  margin: calc(var(--bio-half) + var(--bio-cap)) 0 calc(var(--bio-half) - var(--bio-cap));
+}
+.ak-about-bio p {
+  font-family: var(--serif);
+  font-size: var(--fs-body);
+  font-weight: var(--w-normal);
+  line-height: var(--lh-body);
+  color: #555;
+  margin: 0 0 var(--p-gap-body);
+}
+.ak-about-bio p:last-child { margin-bottom: 0; }
+.ak-about-bio strong { font-weight: var(--w-heavy); }
+
+/* Endorsement text: Helvetica 1rem / 1.6rem #555 in the original. */
 .ak-endorse-item p {
   font-family: var(--sans);
   font-size: var(--ab-body);
   font-weight: var(--w-normal);
   line-height: var(--ab-lh);
   color: #555;
-  margin: 0 0 var(--ab-lh);
+  margin: 0;
 }
-.ak-about-bio p:last-child,
-.ak-endorse-item p { margin-bottom: 0; }
-.ak-about-bio strong,
 .ak-endorse-item p strong { font-weight: var(--w-heavy); color: #555; }
 
 /* "Most endorsed in:" / "I strive to:" (original h6: SSP 600, #222, 150%). */
@@ -1431,6 +1495,7 @@ h1, h2, h3, h4, h5, h6 {
  * the font at its weight), so its ink starts on the edge. */
 .ak-post-body > :is(h2, h3, h4, h5, h6),
 .ak-project-body > :is(h2, h3, h4, h5, h6),
+.ak-project-caption > :is(h2, h3, h4, h5, h6),
 .ak-post-cats-label { margin-left: calc(-1em * var(--lsb, 0)); }
 
 /* Quote post headline: Georgia's marks, upright and regular (--w-normal

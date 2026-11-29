@@ -14,8 +14,36 @@ betahaus is the first coworking space in Sofia, Bulgaria. We are creating a work
 
 ## Workspace
 
-Everybody shares a nice, open working space with the right atmosphere for their creative minds. The room layout, the music, the temperature of the espresso machine — every detail is part of a single product.
+Everybody shares a nice, open working space with the right atmosphere for their creative minds.
+
+![Workspace](beta-01.jpg)
 
 ## Before and after
 
-A photographic project documented the transformation of the building from an empty industrial loft into the heart of Sofia's startup scene. The "before" photos make me appreciate the "after" every time I walk in.
+Photographic project by [Gergana Dzhevelieva](https://bg.linkedin.com/pub/gergana-dzhevelieva/88/866/b7)
+
+![Before and after](beta-02.jpg)
+
+## Innovation Space
+
+In the evening people get to enjoy curated events with like-minded people.
+
+![Innovation Space](beta-03.jpg)
+
+## Before and after
+
+Photographic project by [Gergana Dzhevelieva](https://bg.linkedin.com/pub/gergana-dzhevelieva/88/866/b7)
+
+![Before and after](beta-04.jpg)
+
+## Betacafé
+
+During the day our inhabitants use the cafe on the ground floor to mingle with the others, read, meet, discuss or just enjoy a nice coffee.
+
+![Betacafé](beta-05.jpg)
+
+## Redesign proposal
+
+Redesign proposal for the website for the global betahaus network.
+
+![Redesign proposal](beta-06.jpg)
