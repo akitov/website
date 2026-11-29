@@ -72,17 +72,21 @@
   /* Header and footer card inset: 14 at 390, 4vw at 768-789, 8vw at >=1456
    * (the original's .navbar / .footer widths 92% and 84%). */
   --gutter-frame: min(8vw, max(clamp(14px, calc(14px + 16.72 * var(--tp)), 4vw), calc(12.732vw - 68.9px)));
-  /* Page content inset: 14 at 390, 5vw at 768-789, 9.5vw at >=1456
-   * (the original's #wrap widths 90% and 81%). */
-  --gutter-page: min(9.5vw, max(clamp(14px, calc(14px + 24.4 * var(--tp)), 5vw), calc(14.823vw - 77.5px)));
+  /* Page content inset: 14 at 390, 5vw at 768-789 (the original's #wrap
+   * 90%), then out to the header and footer cards' 8vw at 1456 and above:
+   * from there all content (all but full-bleed images) spans the cards. */
+  --gutter-page: min(8vw, max(clamp(14px, calc(14px + 24.4 * var(--tp)), 5vw), calc(11.549vw - 51.67px)));
+  /* The top of the page (prev / next, the hero, listing titles) keeps the
+   * original's #wrap inset: 9.5vw at >=1456 (81%). */
+  --gutter-top: min(9.5vw, max(clamp(14px, calc(14px + 24.4 * var(--tp)), 5vw), calc(14.823vw - 77.5px)));
   /* Space above the footer card: the original's .footer margin-top (60px)
    * less 25%. */
   --footer-gap: 45px;
-  /* Listing content inset (home, category, 404): 14 at 390, 45 at 768, 150 at
-   * 1456 = the original's #wrap inset + the 1% .grid-element margin-left,
-   * which bounds it above 1456. */
-  --gutter-content: clamp(14px, calc(-12.7px + 135.83 * var(--t)), calc(0.98 * var(--gutter-page) + 1vw));
-  --gutter-project: clamp(14px, calc(14px + 26 * var(--t)), 40px);
+  /* Listing content inset (notes, category, 404): 14 at 390, 45 at 768 (the
+   * original's #wrap inset + the 1% .grid-element margin-left), then out to
+   * the cards' 8vw at 1456 and above, like --gutter-page. */
+  --gutter-content: max(14px, min(calc(-12.7px + 135.83 * var(--t)), calc(10.389vw - 34.79px), 8vw));
+  --gutter-content-top: clamp(14px, calc(-12.7px + 135.83 * var(--t)), calc(0.98 * var(--gutter-top) + 1vw));
 
   /* Spacing, 390 -> 1280 */
   --space-3: clamp(16px, calc(16px + 14 * var(--t)), 30px);
@@ -142,21 +146,23 @@
   --hero-top:      clamp(40.3px, calc(40.3px + 68.03 * var(--t)), 75.9px); /* prev/next -> title box: 40.3 / 70.8 / 75.9 */
   --hero-bottom:   clamp(30px, calc(30px + 134.95 * var(--t)), 96.5px);   /* line -> content: 30 / 90.5 / 96.5 (CSS 5.5em + .5333rem) */
 
-  /* post: blog post page, 390 -> 789 -> >=1280 (phone / tablet / desktop
-   * in the comments). k = (tablet - phone) / 0.448315, the value of --t at 789. */
-  --fs-body:      calc(clamp(15px,   calc(15px   +  4.684 * var(--t)), 18.2px) + var(--phone-plus));  /* 16 / 17.1 / 18.2 */
-  --fs-side:      clamp(12px,   calc(12px   +  4.461 * var(--t)), 15px);    /* 12 / 14 / 15 */
-  --lh-body:      calc(clamp(21.6px, calc(21.6px + 9.414 * var(--t)), 27.54px) + 1.44 * var(--phone-plus)); /* 23 / 25.82 / 27.54: 90% of the original's 24 / 28.69 / 30.6, + 1.44 x the phone extra */
-  --p-gap-body:   max(calc(15px - 6.692 * var(--t)), min(calc(11.52px + 1.067 * var(--t)), 12.8px)); /* paragraph gap in post copy (and the about bio): 15 / 12 / 12.8 */
+  /* post: blog post page, 390 -> 789 -> >=1456 (phone / tablet / desktop
+   * in the comments). k = (tablet - phone) / 0.448315, the value of --t at 789.
+   * From 789 each grows in a straight line to its desktop size at 1456, where
+   * the columns stop widening (min() of the two lines: the phone line is the
+   * steeper, so it holds below 789). */
+  --fs-body:      calc(clamp(15px,   min(calc(15px   +  4.684 * var(--t)), calc(.1649vw + 15.799px)), 18.2px) + var(--phone-plus));  /* 16 / 17.1 / 18.2 */
+  --fs-side:      clamp(12px,   min(calc(12px   +  4.461 * var(--t)), calc(.1499vw + 12.817px)), 15px);    /* 12 / 14 / 15 */
+  --lh-body:      calc(clamp(21.6px, min(calc(21.6px + 9.414 * var(--t)), calc(.2578vw + 23.786px)), 27.54px) + 1.44 * var(--phone-plus)); /* 23 / 25.82 / 27.54: 90% of the original's 24 / 28.69 / 30.6, + 1.44 x the phone extra */
   /* Three-line drop cap: its cap height (.72em) = two lines + one body cap height. */
   --fs-dropcap:   calc(var(--fs-body) + 2 * var(--lh-body) / .72);            /* 80 / 88.8 / 94.7 */
   /* h2 = 0.80 x the hero title, h3 = 0.66 x (phones keep 21 / 16.6) */
-  --fs-post-h2:   calc(clamp(21px,   calc(19.2px  + 34.26 * var(--t)), 36.8px) + var(--phone-plus));  /* 22 / 34.56 / 36.8 */
-  --fs-post-h3:   calc(clamp(16.6px, calc(15.84px + 28.27 * var(--t)), 30.36px) + var(--phone-plus)); /* 17.6 / 28.51 / 30.36 */
-  --fs-post-h4:   calc(clamp(15px,   calc(15px   + 15.84  * var(--t)), 23.6px) + var(--phone-plus));  /* 16 / 22.1 / 23.6 */
-  --fs-bq:        calc(clamp(15px,   calc(15px   +  9.145 * var(--t)), 20.4px) + var(--phone-plus));  /* 16 / 19.1 / 20.4 */
-  --fs-caption:   calc(clamp(13px,   calc(13px   +  4.684 * var(--t)), 16.1px) + var(--phone-plus));  /* 14 / 15.1 / 16.1 */
-  --post-em:        clamp(15px, calc(15px + 4.183 * var(--t)), 18px);    /* the original's 1em (1.125rem): 15 / 16.875 / 18 */
+  --fs-post-h2:   calc(clamp(21px,   min(calc(19.2px  + 34.26 * var(--t)), calc(.3359vw + 31.909px)), 36.8px) + var(--phone-plus));  /* 22 / 34.56 / 36.8 */
+  --fs-post-h3:   calc(clamp(16.6px, min(calc(15.84px + 28.27 * var(--t)), calc(.2768vw + 26.33px)), 30.36px) + var(--phone-plus)); /* 17.6 / 28.51 / 30.36 */
+  --fs-post-h4:   calc(clamp(15px,   min(calc(15px   + 15.84  * var(--t)), calc(.2247vw + 20.328px)), 23.6px) + var(--phone-plus));  /* 16 / 22.1 / 23.6 */
+  --fs-bq:        calc(clamp(15px,   min(calc(15px   +  9.145 * var(--t)), calc(.1949vw + 17.562px)), 20.4px) + var(--phone-plus));  /* 16 / 19.1 / 20.4 */
+  --fs-caption:   calc(clamp(13px,   min(calc(13px   +  4.684 * var(--t)), calc(.1499vw + 13.917px)), 16.1px) + var(--phone-plus));  /* 14 / 15.1 / 16.1 */
+  --post-em:        clamp(15px, min(calc(15px + 4.183 * var(--t)), calc(.1686vw + 15.545px)), 18px);    /* the original's 1em (1.125rem): 15 / 16.875 / 18 */
 }
 
 * { box-sizing: border-box; }
@@ -421,6 +427,10 @@ a { color: inherit; }
 .ak-content {
   padding: calc(var(--listing-title-cap) - .2529 * var(--fs-listing-h1)) var(--gutter-content) 0;
 }
+/* The title keeps the top's inset (see --gutter-top), the listing below it
+ * the content's. */
+.ak-content .ak-listing-h1 { margin-inline: calc(var(--gutter-content-top) - var(--gutter-content)); }
+.ak-work-page .ak-listing-h1 { margin-inline: calc(var(--gutter-top) - var(--gutter-page)); }
 .ak-listing-h1 {
   font-family: var(--serif);
   font-size: var(--fs-listing-h1);
@@ -598,14 +608,13 @@ a { color: inherit; }
   margin-top: 14px;
 }
 /* "Read More..." on cards is red (prev / next links are .ak-prevnext-link now). */
-.ak-post-grid .ak-arrow-link,
-.ak-project-side .ak-arrow-link { color: var(--accent); }
+.ak-post-grid .ak-arrow-link { color: var(--accent); }
 /* "Read More..." on cards: original .btn.btn-link, bold, padding 4px 12px,
  * 1px border, red underline. The excerpt's size; the underline .444em below
- * the text box (7.2px at 16.2px, the desktop gap) at every width. A project
- * page's "View Project" is the same link. */
+ * the text box (7.2px at 16.2px, the desktop gap) at every width. A
+ * project's "View Project" is the same link (.ak-project-link). */
 .ak-post-grid .ak-arrow-link,
-.ak-project-side .ak-arrow-link {
+.ak-project-link {
   display: block;
   width: fit-content;
   font-size: var(--fs-tile-copy);
@@ -781,7 +790,7 @@ a { color: inherit; }
   justify-content: space-between;
   align-items: center;
   margin-top: var(--prevnext-top);
-  padding-inline: var(--gutter-page);
+  padding-inline: var(--gutter-top);
 }
 .ak-prevnext-link {
   flex: none;
@@ -827,6 +836,8 @@ a { color: inherit; }
 .ak-hero {
   text-align: center;
   margin: var(--hero-top) 0 var(--hero-bottom);
+  /* Back in to the top's inset (--gutter-top) from the content's. */
+  margin-inline: calc(var(--gutter-top) - var(--gutter-page));
 }
 .ak-hero h1 {
   font-family: var(--serif);
@@ -863,10 +874,15 @@ a { color: inherit; }
  * (14.5299% / 65.812%, gap 2.5641%), each with an eighth of the 17.094% the
  * original leaves empty on the right, so a quarter of it is shared out and
  * three quarters stay empty (768-1023 values, half shared out, in the blocks
- * below). */
+ * below). The empty column right of the text (--post-empty) grows with the
+ * window: none at 760, 156.8px (12.8205%) at 1456, in a straight line. The
+ * text column takes what the sidebar, gap and empty column leave, up to its
+ * 1456 width (831px, ~90 characters a line); above 1456 the empty column
+ * takes all the extra, so it is widest on the widest screens. */
 .ak-post-body-wrap {
+  --post-empty: calc((100vw - 760px) * .2253);
   display: grid;
-  grid-template-columns: 16.6667% 67.9488%;
+  grid-template-columns: 16.6667% min(calc(80.7692% - var(--post-empty)), 831px);
   column-gap: 2.5641%;
   align-items: start;
 }
@@ -907,7 +923,7 @@ a { color: inherit; }
   color: #555;
 }
 .ak-post-body > :first-child { margin-top: 0; }
-.ak-post-body p { margin: 0 0 var(--p-gap-body); }
+.ak-post-body p { margin: 0 0 max(calc(15px - 6.692 * var(--t)), min(calc(11.52px + 1.067 * var(--t)), 12.8px)); } /* 15 / 12 / 12.8 */
 .ak-post-body strong,
 .ak-post-body b { font-weight: var(--w-heavy); }
 /* Drop cap, posts and projects (same copy settings): three lines tall at any
@@ -1078,19 +1094,25 @@ a { color: inherit; }
  * than on posts: the project hero is short (one-line title, short subtitle),
  * so the same gap read as tighter there. */
 .ak-project-page .ak-hero { margin-bottom: calc(var(--hero-bottom) + 5px); }
+/* Content inset: the blog post page's (--gutter-page), so the text, sidebar
+ * and gallery sit inside the header and footer cards as a post's do. Only
+ * the cover runs past them, the full width of the window. */
 .ak-project-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--gutter-project) var(--space-8);
+  padding: 0 var(--gutter-page) var(--space-8);
   font-family: var(--serif);
 }
-/* Main column and sidebar share the row 65:30 while both fit their base
- * widths; on narrower screens the sidebar wraps below at full width. */
+/* Main column and sidebar share the row 65:30 above 760; at 760 and below
+ * the sidebar goes under the text (see the phones and tablets block). */
 .ak-project-body-wrap {
   display: flex;
-  flex-wrap: wrap;
   gap: clamp(30px, calc(30px + 26 * var(--t)), 56px);
 }
+/* cover: in frontmatter: the full width of the window, between the hero and
+ * the body. Square corners: an image that runs off both edges of the screen
+ * has none of its own. */
+.ak-project-inner.is-head { padding-bottom: 0; }
+.ak-project-cover { margin-bottom: clamp(30px, calc(30px + 26 * var(--t)), 56px); }
+.ak-project-cover img { width: 100%; height: auto; border-radius: 0; }
 .ak-project-main { flex: 65 1 455px; min-width: 0; }
 .ak-project-main img { width: 100%; height: auto; margin-bottom: 30px; }
 /* Copy: the blog post body's settings (the drop cap is shared, see the post). */
@@ -1121,70 +1143,104 @@ a { color: inherit; }
   margin: 0 0 30px;
   font-weight: normal;
 }
-/* Details: the blog post sidebar's metadata (.ak-side-meta), left aligned:
- * --fs-side, 415, #555, lines 1.4 apart, items .5em apart; the labels in the
- * weight and colour of its date (610, #000). */
+/* logo: in frontmatter, in place of the italic title (the original's
+ * .client-logo: 80% of the column at most). */
+.ak-project-logo {
+  width: 80%;
+  max-width: 280px;
+  height: auto;
+  margin: 0 0 30px;
+  border-radius: 0;
+}
+/* Details: the blog post sidebar's typography (.ak-side-meta): its size,
+ * weight, colour and tight lines; the labels in the date's weight and black;
+ * the items as far apart as the post's. */
 .ak-project-side dl {
   font-family: var(--sans);
   font-size: var(--fs-side);
   font-weight: 415;
-  color: #555;
   line-height: calc(1.4 * var(--fs-side));
+  color: #555;
   margin: 0;
 }
 .ak-project-side dt { font-weight: 610; color: #000; }
-.ak-project-side dt:not(:first-child) { margin-top: .5em; }
 .ak-project-side dd { margin: 0; }
-
-/* Gallery rows (scripts/build.mjs, projectSections): the original's
- * section.project, one bootstrap .row-fluid per image, measured at 1456 and
- * 768. Columns .span3 / .span9 (23.077% / 74.359%, gutter 2.564%: 272 / 30 /
- * 877px at 1456); below 768 (bootstrap-responsive) they stack, the caption
- * above its image. Spacing and the heading's line spacing are the original's
- * rem values in px at its root size (--rem-orig: 14 on phones, 15 at 768,
- * 16 at 1456 and up, as the fidelity plans convert). Type takes the tokens
- * already mapped from
- * the same original rules (About Beige sized by x-height):
- *   caption heading = h4 (SSP 300, 1.55rem, line-height 150%, #222, margin
- *     .8rem 0 .5333rem) = the hero subtitle's rule: --fs-hero-sub, --w-normal
- *   caption text = body Helvetica 1rem / 1.6rem, #555 = the home excerpt's
- *     rule: --fs-tile-copy, 360, --lh-tile-copy
- *   .image-details { border-top: 1px solid #aaa; margin-bottom: 1.5rem }
- *   .ngg-gallery-thumbnail img { margin: 0 0 1rem }
- *   section.project { margin-top: 3em }, after the intro row. */
-.ak-project-body-wrap:has(+ .ak-project-gallery-rows) .ak-project-body { margin-bottom: 0; }
-.ak-project-gallery-rows {
-  --rem-orig: calc(clamp(14px, calc(14px + var(--tp)), 15px) + clamp(0px, var(--t2), 1px));
-  margin-top: calc(3 * var(--rem-orig));
-}
+.ak-project-side dd + dt { margin-top: .5em; }
+/* Captioned gallery (`<!-- gallery -->` in the .md, see scripts/build.mjs):
+ * one row per caption, the original's 3 : 9 columns. The caption sits under
+ * a thin rule, its images one under the other on the right. At 760 and
+ * below the caption goes above its images. */
+.ak-project-rows { margin-top: var(--space-8); }
 .ak-project-row {
-  display: grid;
-  grid-template-columns: 23.077% 74.359%;
-  column-gap: 2.564%;
-  align-items: start;
+  display: flex;
+  column-gap: clamp(30px, calc(30px + 26 * var(--t)), 56px);
 }
-.ak-project-caption:not(:empty) { border-top: 1px solid #aaa; margin-bottom: calc(1.5 * var(--rem-orig)); }
-.ak-project-caption h2,
-.ak-project-caption h3 {
-  font-family: var(--serif);
-  font-size: var(--fs-hero-sub);
-  font-weight: var(--w-normal);
-  line-height: calc(2.325 * var(--rem-orig)); /* 150% of 1.55rem: 37.2 / 34.9 */
-  color: #222;
-  margin: calc(.8 * var(--rem-orig)) 0 calc(.5333 * var(--rem-orig));
-}
-.ak-project-caption p {
-  font-family: var(--serif);
-  font-size: calc(var(--fs-tile-copy) + var(--phone-plus));
-  font-weight: 360;
-  line-height: var(--lh-tile-copy);
+.ak-project-caption {
+  flex: 3 1 210px;
+  align-self: flex-start;
+  border-top: 1px solid #aaa;
+  margin-bottom: 24px;
+  font-family: var(--sans);
+  font-size: calc(0.875rem + var(--phone-plus));
+  line-height: 1.6;
   color: #555;
-  margin: 0;
 }
-.ak-project-caption a { color: var(--accent); text-decoration: none; }
-.ak-project-shot img { width: 100%; height: auto; margin: 0 0 var(--rem-orig); }
-@media (max-width: 767px) {
-  .ak-project-row { grid-template-columns: 100%; }
+.ak-project-caption h2 {
+  font-family: var(--serif);
+  font-size: calc(1.375rem + var(--phone-plus));
+  --lh: 1.8em;
+  font-weight: var(--w-bold);
+  color: #000;
+  margin: 12px 0 6px calc(-1em * var(--lsb, 0));
+}
+.ak-project-caption p { margin: 0 0 12px; }
+.ak-project-caption a { color: var(--accent); }
+.ak-project-images { flex: 9 1 455px; min-width: 0; }
+.ak-project-images img { width: 100%; height: auto; margin-bottom: 16px; }
+/* View Project: the cards' "Read More..." (.ak-post-grid .ak-arrow-link sets
+ * its size, weight, margin, padding and underline); here only what that
+ * link gets from .ak-arrow-link and the card's red. */
+.ak-project-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-family: var(--sans);
+}
+/* Desktop: the details' last baseline to the link's cap top is the logo's
+ * bottom to the first label's cap top (35 at 1456): the logo's 30px margin
+ * less the link's lower ink in its box (.27 x the details' size). */
+.ak-project-page { --pj-det-link: calc(30px - .27 * var(--fs-side)); }
+.ak-project-side .ak-project-link { margin-top: var(--pj-det-link); }
+
+/* Phones and tablets (the original's phone layout, up to 767): text, then
+ * the logo and details under it, at the original's gaps, measured ink to
+ * ink at 390 / 767: text baseline -> logo 35.1 / 37.2, logo -> first cap
+ * 18.6 / 20, last baseline -> link cap 27.9 / 29.6, link underline -> the
+ * first caption's rule 45.5 / 49. The margins are those less the distance
+ * from each box edge to its ink. */
+@media (max-width: 760px) {
+  .ak-project-page {
+    --pj-text-logo: clamp(29.1px, calc(29.1px + 1.5 * var(--tp)), 30.6px);
+    --pj-logo-det:  clamp(15px, calc(15.2px - .2 * var(--tp)), 15.2px);
+    --pj-det-link:  clamp(19.2px, calc(19.2px + 1.5 * var(--tp)), 20.7px);
+    --pj-link-rule: clamp(45.5px, calc(45.5px + 3.5 * var(--tp)), 49px);
+  }
+  .ak-project-body-wrap { flex-direction: column; row-gap: 0; }
+  .ak-project-main, .ak-project-side { flex: none; }
+  .ak-project-body { margin-bottom: var(--pj-text-logo, 0px); }
+  .ak-project-body > :last-child { margin-bottom: 0; }
+  .ak-project-logo { margin-bottom: var(--pj-logo-det, 0px); }
+  .ak-project-rows { margin-top: var(--pj-link-rule, 0px); }
+  /* Gallery rows stack too: caption, then its images. Above and below the
+   * images the gap from the rule to the caption heading's cap top
+   * (--pj-rule-cap: the heading's 12px margin plus .535 x its size to its
+   * cap top, 23 at 600): from the caption's last baseline (its ink .466em
+   * above the box's bottom) to the image, and from the image to the next
+   * caption's rule. */
+  .ak-project-row { flex-direction: column; --pj-rule-cap: calc(12px + .535 * (1.375rem + var(--phone-plus))); }
+  .ak-project-caption, .ak-project-images { flex: none; }
+  .ak-project-caption { align-self: stretch; margin-bottom: calc(var(--pj-rule-cap) - .466em); }
+  .ak-project-caption > :last-child { margin-bottom: 0; }
+  .ak-project-images img:last-child { margin-bottom: var(--pj-rule-cap); }
 }
 
 /* ----------------------------- ABOUT PAGE ----------------------------- */
@@ -1261,10 +1317,12 @@ a { color: inherit; }
 }
 .ak-about-social .ak-icon { margin-right: .05em; } /* + the space */
 
-/* Bio: the blog post copy (size, leading, colour, paragraph gap). Its
- * margins keep the first and last baselines where the original's smaller
- * copy (--ab-body / --ab-lh) put them, so the gaps to the links above and
- * to "Most endorsed" below don't change. */
+/* Body copy: Helvetica 1rem / 1.6rem #555 in the original; paragraphs were
+ * <br><br>, so one blank line between them. */
+/* Bio: the blog post copy (.ak-post-body p: size, weight, leading, colour,
+ * paragraph gap). Its margins keep the first and last baselines where the
+ * original's smaller copy (--ab-body / --ab-lh) put them, so the gaps to
+ * the links above and to "Most endorsed" below don't change. */
 .ak-about-bio {
   --bio-half: calc((var(--ab-lh) - var(--lh-body)) / 2);
   --bio-cap: calc(.375 * (var(--ab-body) - var(--fs-body)));
@@ -1276,7 +1334,7 @@ a { color: inherit; }
   font-weight: var(--w-normal);
   line-height: var(--lh-body);
   color: #555;
-  margin: 0 0 var(--p-gap-body);
+  margin: 0 0 max(calc(15px - 6.692 * var(--t)), min(calc(11.52px + 1.067 * var(--t)), 12.8px)); /* the post's paragraph gap */
 }
 .ak-about-bio p:last-child { margin-bottom: 0; }
 .ak-about-bio strong { font-weight: var(--w-heavy); }
@@ -1393,23 +1451,22 @@ a { color: inherit; }
   /* work: 19.14px gap at 770 (original 768-979 span margin 2.7624%) */
   .ak-work-grid { --work-gap: 2.7624%; }
   .ak-work-page .ak-pills { max-width: clamp(470px, calc(470px + 290 * var(--t2)), 760px); }
-  /* post: original 768-979 span2 / span8 percentages (14.3646% / 65.7459%,
-   * gap 2.7624%), each with a quarter of the 17.1271% the original leaves
-   * empty on the right; the other half stays empty (see the 980-1023 block
-   * below). */
-  .ak-post-body-wrap { grid-template-columns: 18.6464% 70.0277%; column-gap: 2.7624%; }
+  /* post: the original's 768-979 sidebar share (14.3646% + a quarter of the
+   * 17.1271% it leaves empty) and gap 2.7624%; the text column takes the
+   * rest less the growing empty column (--post-empty, see the desktop rule). */
+  .ak-post-body-wrap { grid-template-columns: 18.6464% calc(78.5912% - var(--post-empty)); column-gap: 2.7624%; }
   .ak-hero p { max-width: 82.8729%; }
   /* home: tile title 32px at a 325px column -> 37.4px at 397 */
   .ak-post-title { font-size: calc(7.625px + 7.5cqi); }
   .ak-post-grid .ak-quote { --fs-tq: min(33.4px, calc(23.208px + 2.25cqi)); } /* 20.92 + 30% of the title */
 }
 
-/* Post page, 980-1023 (the one exception to the 979 tablet edge): as on
- * tablets, half the space the original leaves empty right of the text
- * column (17.094%) goes a quarter each to the sidebar and the text column,
- * half stays empty; the gap (2.5641%) stays. From 1024 the desktop columns. */
+/* Post page, 980-1023 (the one exception to the 979 tablet edge): the
+ * sidebar keeps its tablet share (14.5299% + a quarter of the 17.094% the
+ * original leaves empty), the gap 2.5641%; the text column takes the rest
+ * less --post-empty. From 1024 the desktop columns. */
 @media (min-width: 980px) and (max-width: 1023px) {
-  .ak-post-body-wrap { grid-template-columns: 18.8034% 70.0855%; }
+  .ak-post-body-wrap { grid-template-columns: 18.8034% calc(78.6325% - var(--post-empty)); }
 }
 
 /* Sizes and spacing scale through the fluid tokens on :root. This query
@@ -1495,7 +1552,6 @@ h1, h2, h3, h4, h5, h6 {
  * the font at its weight), so its ink starts on the edge. */
 .ak-post-body > :is(h2, h3, h4, h5, h6),
 .ak-project-body > :is(h2, h3, h4, h5, h6),
-.ak-project-caption > :is(h2, h3, h4, h5, h6),
 .ak-post-cats-label { margin-left: calc(-1em * var(--lsb, 0)); }
 
 /* Quote post headline: Georgia's marks, upright and regular (--w-normal

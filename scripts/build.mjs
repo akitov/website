@@ -239,12 +239,11 @@ function topLevelPs(html) {
 }
 /* Headings get --lsb at --w-bold, their weight. The drop cap's paragraph (a
  * post's first child, a project's first <p>, as the CSS selects them) gets
- * --dc-lsb at the drop cap weight; without `dropcap`, only the headings.
- * `headings` names their weight when it isn't bold (gallery captions). */
-function opticalEdges(html, dropcap, headings = 'bold') {
+ * --dc-lsb at the drop cap weight. */
+function opticalEdges(html, dropcap) {
   html = html.replace(/<(h[2-6])((?:\s[^>]*)?)>([\s\S]*?)<\/\1>/g, (_, tag, attrs, inner) =>
-    `<${tag}${attrs} style="--lsb:${bearing(BEARINGS[headings], firstGlyph(inner))}">${inner}</${tag}>`);
-  if (!dropcap) return html; // headings only (project gallery captions)
+    `<${tag}${attrs} style="--lsb:${bearing(BEARINGS.bold, firstGlyph(inner))}">${inner}</${tag}>`);
+  if (!dropcap) return html;
   const [at] = topLevelPs(html);
   if (at === undefined || (dropcap === 'first-child' && html.slice(0, at).trim())) return html;
   const gt = html.indexOf('>', at);
@@ -530,38 +529,33 @@ function workPage(projects) {
   });
 }
 
-/* A project body with images on lines of their own reads as the original's
- * gallery: the intro (everything before the first heading or image), then
- * rows of caption + image. Each image closes a row; the headings and text
- * since the previous image are its caption, beside it on the left (none is
- * fine, the image keeps its column). A body without such images is just
- * the intro, as before. */
-// marked's tokens carry text already HTML-escaped; img() escapes it again.
-const unescapeHtml = (s) => s.replace(/&(quot|#39|lt|gt|amp);/g, (_, e) => ({ quot: '"', '#39': "'", lt: '<', gt: '>', amp: '&' })[e]);
-function projectSections(body) {
-  const tokens = marked.lexer(body);
-  const parse = (list) => marked.parser(Object.assign(list, { links: tokens.links }));
-  const isImage = (t) => t.type === 'paragraph' && t.tokens.length === 1 && t.tokens[0].type === 'image';
-  if (!tokens.some(isImage)) return { intro: parse(tokens), rows: '' };
-  const start = tokens.findIndex((t) => t.type === 'heading' || isImage(t));
-  const rows = [];
-  let caption = [];
-  const row = (image) => {
-    const text = caption.filter((t) => t.type !== 'space');
-    rows.push(`<div class="ak-project-row">
-          <div class="ak-project-caption">${text.length ? opticalEdges(parse(text), null, 'normal') : ''}</div>
-          <div class="ak-project-shot">${image ? img(image.href, unescapeHtml(image.text)) : ''}</div>
-        </div>`);
-    caption = [];
-  };
-  for (const t of tokens.slice(start)) isImage(t) ? row(t.tokens[0]) : caption.push(t);
-  if (caption.some((t) => t.type !== 'space')) row(null);
-  return { intro: parse(tokens.slice(0, start)), rows: `<div class="ak-project-gallery-rows">\n        ${rows.join('\n        ')}\n      </div>` };
+/* Captioned gallery under a project's body and sidebar, as on the original
+ * project pages: everything after a `<!-- gallery -->` line in the .md file.
+ * Each `## Caption` starts a row: the heading and its text on the left, the
+ * images (`![alt](file.jpg)` lines) after it on the right, one under the
+ * other. */
+function projectGallery(md) {
+  return `
+      <section class="ak-project-rows">${md
+    .split(/^(?=## )/m)
+    .filter((chunk) => chunk.trim())
+    .map((chunk) => {
+      const lines = chunk.split('\n');
+      const isImg = (l) => /^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(l);
+      const caption = opticalEdges(marked.parse(lines.filter((l) => !isImg(l)).join('\n')), null);
+      const images = lines.filter(isImg).map((l) => marked.parseInline(l.trim())).join('');
+      return `
+        <div class="ak-project-row">
+          <div class="ak-project-caption">${caption}</div>
+          <div class="ak-project-images">${images}</div>
+        </div>`;
+    })
+    .join('')}
+      </section>`;
 }
 
 function projectPage(p, prev, next) {
   const fm = p.fm;
-  const { intro, rows } = projectSections(p.body);
   const dl = [
     fm.client && `<dt>Client:</dt><dd>${esc(fm.client)}</dd>`,
     fm.position && `<dt>Position:</dt><dd>${esc(fm.position)}</dd>`,
@@ -569,22 +563,31 @@ function projectPage(p, prev, next) {
     p.date && `<dt>Date:</dt><dd>${esc(p.date)}</dd>`,
   ].filter(Boolean).join('');
   const title = p.title || p.slug;
+  const own = (src) => (isRelative(src) ? projectUrl(p) + src.replace(/^\.\//, '') : src);
+  // `cover:` is the full-width image between the hero and the body (the main
+  // column then has no image of its own); `logo:` takes the place of the
+  // sidebar's italic title.
+  const cover = fm.cover ? own(fm.cover) : '';
+  const [bodyMd, galleryMd] = p.body.split(/^<!--\s*gallery\s*-->\s*$/m);
+  const heroHtml = hero(esc(title), p.subtitle ? esc(p.subtitle) : '');
   const main = `${prevNext(prev, next, projectUrl, (item) => esc(item.title || item.slug))}    <main class="ak-project-page">
-      <div class="ak-project-inner">
-      ${hero(esc(title), p.subtitle ? esc(p.subtitle) : '')}
+      <div class="ak-project-inner${cover ? ' is-head' : ''}">
+      ${heroHtml}${cover ? `
+      </div>
+      <div class="ak-project-cover">${img(cover, title)}</div>
+      <div class="ak-project-inner">` : ''}
       <div class="ak-project-body-wrap">
         <div class="ak-project-main">
-          ${p.images[0] ? img(p.images[0], title) : ''}
-          <div class="ak-project-body">${opticalEdges(intro, 'first-of-type')}</div>
+          ${p.images[0] && !cover ? img(p.images[0], title) : ''}
+          <div class="ak-project-body">${opticalEdges(marked.parse(bodyMd), 'first-of-type')}</div>
           ${p.images.length > 1 ? `<div class="ak-project-gallery">${p.images.slice(1).map((s) => img(s, title)).join('')}</div>` : ''}
         </div>
         <aside class="ak-project-side">
-          <h3>${esc(title.toLowerCase())}</h3>
+          ${fm.logo ? `<img class="ak-project-logo" src="${esc(own(fm.logo))}" alt="${esc(title)}" />` : `<h3>${esc(title.toLowerCase())}</h3>`}
           <dl>${dl}</dl>
-          ${fm.link ? `<a class="ak-arrow-link" href="${esc(fm.link)}" target="_blank" rel="noopener">View Project</a>` : ''}
+          ${fm.link ? `<a class="ak-project-link" href="${esc(fm.link)}" target="_blank" rel="noopener">View Project</a>` : ''}
         </aside>
-      </div>
-      ${rows}
+      </div>${galleryMd ? projectGallery(galleryMd) : ''}
       </div>
     </main>`;
   return page({

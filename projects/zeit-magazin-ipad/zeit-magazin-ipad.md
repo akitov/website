@@ -1,23 +1,43 @@
 ---
 title: ZEIT MAGAZIN iPad App
-subtitle: Reimagining the Saturday magazine of DIE ZEIT for tablet readers.
-client: ZEIT Online GmbH
-images: [zeit-magazin-ipad.png]
-position: Product Manager
-achievements: Top 10 Lifestyle iPad app in Germany, App Store Editor's Pick
-updated: 09.2013 - 06.2014
-link: https://www.zeit.de
+subtitle: Hybrid iPad App for Germany's second biggest weekly newspaper.
+images: [zeit-magazin-cover.jpg]
+cover: zeit-magazin-cover.jpg
+logo: die-zeit-logo.png
+position: Art Director for artundweise GmbH
+achievements: App Store Featured, App of the Week
+updated: 02.2011
+link: https://itunes.apple.com/de/app/die-zeit/id448633376?mt=8
 order: 20
 ---
 
-ZEIT MAGAZIN is the weekend supplement of one of Germany's most respected weekly newspapers. Translating its long-form, photo-driven storytelling onto the iPad meant rebuilding the reading experience from the ground up — not just porting the print layout.
+ZEIT MAGAZIN is the magazine that comes with the DIE ZEIT newspaper. It is a parallel set of articles that are downloaded with the corresponding newspaper issue. My task was to define the UI and the complete visual language of the app, as well as prototype the UX. This was again a collaboration between the editorial management of the newspaper and the team at artundweise. The output was a PDF prototype to test the readability, design and overall feel and the design for the different article categories of the magazine. <em><strong>Disclaimer:</strong> All graphic and photographic material is owned by the client.</em>
 
-## What we changed
+<!-- gallery -->
 
-- A single vertical reading column with generous typography, instead of a faux-page grid.
-- Photo essays presented as full-bleed swipeable galleries.
-- Background syncing of issues so the magazine is ready before the reader opens the app.
+## The "Titelblatt"
 
-## What we kept
+"Titelblatt" is the front page of the magazine.
 
-The voice of the magazine. Every typographic and editorial choice was made with the print art director in the room.
+![The "Titelblatt"](zeit-magazin-01.jpg)
+
+## "Wäscheleine"
+
+The clothesline is the navigation metaphor of the app. It arranges all templates on a clothesline and lets you browse through the magazine.
+
+![Wäscheleine](zeit-magazin-02.jpg)
+
+## Column types
+
+These are the designs for the most read column types of the magazine. Each receives a custom HTML5 template and a custom design.
+
+![Column types](zeit-magazin-03.jpg)
+![Column types](zeit-magazin-04.jpg)
+![Column types](zeit-magazin-05.jpg)
+![Column types](zeit-magazin-06.jpg)
+
+## "Impressum"
+
+This is the final page of the magazine with all the credentials of the staff.
+
+![Impressum](zeit-magazin-07.jpg)
