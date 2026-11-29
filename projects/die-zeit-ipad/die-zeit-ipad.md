@@ -19,7 +19,7 @@ The team's task was to transfer the unique reading experience of Germany's best-
 
 "Titelblatt" is the front page of the newspaper. It is a really big challenge to fit a newspaper's front page on an iPad. Here you can see the results. Portrait and landscape as well.
 
-![The "Titelblatt"](1.jpg)
+![The "Titelblatt"](die-zeit-01.jpg)
 
 ## Sketches
 
@@ -31,35 +31,35 @@ Early pencil sketches of the Politik and Wirtschaft departments and the running 
 
 The clothesline is the navigation metaphor of the app. It arranges all templates on a clothesline and lets you browse through the newspaper. A double swipe leads the user directly to the lead story of the next department.
 
-![Wäscheleine](die-zeit-03-1.jpg)
+![Wäscheleine](die-zeit-03.jpg)
 
 ## "Leitartikel"
 
 First off is the "Leitartikel". This are always the first two columns you will see in the printed newspaper. This template enjoys special treatment from the editorial staff and therefore receives a white frame for focusing attention, one single column and the picture mark of the newspaper above the headline.
 
-![Leitartikel](3.jpg)
+![Leitartikel](die-zeit-04.jpg)
 
 ## "Aufmacher"
 
 This is the lead story of each department. In this example it is the lead story in Economy. You can see the department name in the top left corner. The lead story has a fullscreen picture with a small arrow hinting that the content continues beneath.
 
-![Aufmacher](4.jpg)
+![Aufmacher](die-zeit-05.jpg)
 
 ## "Rubriken"
 
 "Rubriken" are smaller, more stylised columns in areas such as music, politics, etc. Here are four examples.
 
 ![Rubriken](die-zeit-06.jpg)
-![Rubriken](2.jpg)
+![Rubriken](die-zeit-07.jpg)
 
 ## "Impressum"
 
 This is the final page of the newspaper app with all the credentials of the staff.
 
-![Impressum](5.jpg)
+![Impressum](die-zeit-08.jpg)
 
 ## App of the Week
 
 DIE ZEIT was featured as "iPad App der Woche", the iPad App of the Week, in the German App Store.
 
-![iPad App of the Week in the German App Store](die-zeit-app-of-the-week.jpg)
+![iPad App of the Week in the German App Store](die-zeit-09.jpg)
