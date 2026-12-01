@@ -27,6 +27,14 @@
         addEventListener('pageshow', function (e) { if (e.persisted) html.classList.add('ak-greeted'); });
       })();
     </script>
+    <!-- The browser fetches the HTML of a same-site link when the pointer rests on it or presses it. -->
+    <script type="speculationrules">
+      {
+        "prefetch": [
+          { "where": { "href_matches": "/*" }, "eagerness": "moderate" }
+        ]
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/assets/avatar.svg" />
     <link rel="alternate" type="application/rss+xml" title="Alexander Kitov" href="/feed.xml" />
   </head>

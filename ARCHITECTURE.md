@@ -136,10 +136,13 @@ behaviour:
 
 All styling is in `styles.css`.
 
-Post and project pages also carry a speculation rule (JSON in a
-`<script type="speculationrules">`, written by `prefetchList()` in
-`build.mjs`) that has the browser fetch the HTML of the previous and next
-page ahead of the click. Chrome and Edge use it; other browsers ignore it.
+Pages are prefetched with speculation rules (JSON in a
+`<script type="speculationrules">`, read by the browser; no script of ours).
+Every page has a rule in `templates/layout.html` that fetches the HTML of a
+same-site link when the pointer rests on it or presses it. Post and project
+pages add a second rule, written by `prefetchList()` in `build.mjs`, that
+fetches their previous and next page as soon as the page loads. Chrome and
+Edge use the rules; other browsers ignore them.
 
 ## 5. Redirects: `redirects.txt`
 
