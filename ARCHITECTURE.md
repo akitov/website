@@ -76,8 +76,8 @@ value that contains a colon in quotes.
 ## 2. Files in a post folder
 
 Everything in the folder except the `.md` file and `_` files is published
-next to the page. `blog/slack-ux/argyle.png` becomes
-`/blog/slack-ux/argyle.png`.
+next to the page. `blog/slack-ux/featured.jpg` becomes
+`/blog/slack-ux/featured.jpg`.
 
 | File | What happens |
 |------|--------------|
