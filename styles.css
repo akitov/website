@@ -217,9 +217,11 @@ a { color: inherit; }
     .ak-project-cover, .ak-project-main > *, .ak-project-side, .ak-project-row,
     .ak-about-photo, .ak-about-social, .ak-about-bio > *, .ak-about-section-h, .ak-endorse-item, .ak-strive-item,
     .ak-footer-inner > *
-  ) { animation: ak-fade-in 200ms ease-out random(0ms, 100ms) backwards; }
+  ) { animation: ak-rise-in 200ms ease-out random(0ms, 100ms) backwards; }
 }
 @keyframes ak-fade-in { from { opacity: 0; } }
+/* A block also starts a random 8 to 20px lower and moves up into its place. */
+@keyframes ak-rise-in { from { opacity: 0; translate: 0 random(8px, 20px); } }
 
 /* ----------------------------- HEADER ----------------------------- */
 
