@@ -1,7 +1,7 @@
 ---
 title: betahaus | Sofia
 subtitle: Creating and establishing the first coworking space in Sofia.
-images: [beta-cover.jpg]
+images: [beta-cover-grid.jpg]
 cover: beta-cover.jpg
 logo: logo.png
 position: Co-Founder

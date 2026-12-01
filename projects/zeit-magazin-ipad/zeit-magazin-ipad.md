@@ -1,7 +1,7 @@
 ---
 title: ZEIT MAGAZIN iPad App
 subtitle: Hybrid iPad App for Germany's second biggest weekly newspaper.
-images: [zeit-magazin-cover.jpg]
+images: [zeit-magazin-cover-grid.jpg]
 cover: zeit-magazin-cover.jpg
 logo: die-zeit-logo.png
 position: Art Director for artundweise GmbH

@@ -1,7 +1,7 @@
 ---
 title: DIE ZEIT iPad App
 subtitle: Hybrid iPad app for Germany's second biggest weekly newspaper.
-images: [die-zeit-cover.jpg]
+images: [die-zeit-cover-grid.jpg]
 cover: die-zeit-cover.jpg
 logo: die-zeit-logo.png
 position: Art Director for artundweise GmbH

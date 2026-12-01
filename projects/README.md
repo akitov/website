@@ -16,10 +16,19 @@ client: Client or company name             # sidebar
 position: Co-Founder                       # sidebar
 achievements: Free-form text               # sidebar
 updated: 03.2011 - present                 # sidebar, any text
-images: [cover.png, extra-1.png]           # first = main image, rest = gallery
+images: [cover-grid.jpg, extra-1.png]      # first = home page tile and link previews, rest = gallery
+cover: cover.jpg                           # the wide picture on the project page
 link: https://example.com                  # "View Project" button
 order: 10                                  # lower = earlier on /work/
 ---
 
 Markdown text goes here.
+```
+
+The home page tile gets its own copy of the cover, at most 2096px wide: the
+widest a tile is drawn (a full-width window on a 5K retina screen). To make
+one:
+
+```
+sips --resampleWidth 2096 -s format jpeg -s formatOptions 80 cover.jpg --out cover-grid.jpg
 ```
