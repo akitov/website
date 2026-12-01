@@ -289,6 +289,26 @@ function firstGlyph(html) {
 // A character's bearing in em (0 if the font has no glyph for it).
 const bearing = (table, ch) => (ch && table[ch] != null ? table[ch] / 1000 : 0);
 const VOID = new Set(['img', 'br', 'hr', 'input', 'source', 'wbr']);
+/* A post's text in parts: the text up to the first heading, then each
+ * heading with what follows it up to the next heading of any level. Each
+ * part is a <section class="ak-post-part">, so it can appear by itself as it
+ * scrolls into the window (PAGE FADE-IN in styles.css). Only headings that
+ * are direct children of the text start a part. */
+function postParts(html) {
+  const cuts = [0];
+  let depth = 0;
+  for (const m of html.matchAll(/<(\/?)([a-z][a-z0-9]*)\b[^>]*>/gi)) {
+    const tag = m[2].toLowerCase();
+    if (VOID.has(tag) || m[0].endsWith('/>')) continue;
+    if (m[1]) depth--;
+    else if (depth++ === 0 && /^h[1-6]$/.test(tag)) cuts.push(m.index);
+  }
+  return cuts
+    .map((at, i) => html.slice(at, cuts[i + 1]))
+    .filter((part) => part.trim())
+    .map((part) => `<section class="ak-post-part">${part}</section>`)
+    .join('\n');
+}
 // Offsets of the <p>s that are direct children of the fragment.
 function topLevelPs(html) {
   const at = [];
@@ -492,8 +512,8 @@ function postPage(p, prev, next, categories) {
       { quote: true })
     : hero(esc(title), p.subtitle ? esc(p.subtitle) : '');
   const body = isQuote
-    ? (p.body.trim() ? opticalEdges(markdown(p.body), 'first-child') : '')
-    : opticalEdges(markdown(p.body), 'first-child') +
+    ? (p.body.trim() ? postParts(opticalEdges(markdown(p.body), 'first-child')) : '')
+    : postParts(opticalEdges(markdown(p.body), 'first-child')) +
       (p.images.length > 1 ? `<div class="ak-post-gallery">${p.images.slice(1).map((s) => img(s, title)).join('')}</div>` : '');
 
   // Sidebar: the items each post type shows, in the original's order.

@@ -211,12 +211,15 @@ a { color: inherit; }
    * text column…) also wait, each for its own random time of up to 100ms, so
    * they appear one after another, in a different order on every load.
    * random() gives every element its own value. A browser that doesn't know
-   * random() drops this rule, and the page fades in as one. Two groups are
-   * split further: the grids into their tiles and cards, and a post's body
-   * into its sidebar, its text and its categories. The footer is one group. */
-  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap),
+   * random() drops this rule, and the page fades in as one. Some groups are
+   * split further: the grids into their tiles and cards; a post's body into
+   * its sidebar, the parts of its text (the build starts a part at every
+   * heading) and its categories; a project into its title, its text with the
+   * sidebar, and each caption with its images. The footer is one group. */
+  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner),
   .ak-work-tile, .ak-post-grid-item,
-  .ak-post-side, .ak-post-body, .ak-post-cats,
+  .ak-post-side, .ak-post-body > *, .ak-post-cats,
+  .ak-project-inner > :not(.ak-project-rows), .ak-project-row,
   .ak-footer {
     animation: ak-rise-in 200ms ease-out random(0ms, 100ms) backwards;
     /* A group below the window waits, hidden, and its animation starts when
@@ -958,7 +961,8 @@ a { color: inherit; }
   line-height: var(--lh-body);
   color: #555;
 }
-.ak-post-body > :first-child { margin-top: 0; }
+.ak-post-body > :first-child,
+.ak-post-part:first-child > :first-child { margin-top: 0; }
 .ak-post-body p { margin: 0 0 max(calc(15px - 6.692 * var(--t)), min(calc(11.52px + 1.067 * var(--t)), 12.8px)); } /* 15 / 12 / 12.8 */
 .ak-post-body strong,
 .ak-post-body b { font-weight: var(--w-heavy); }
@@ -971,9 +975,9 @@ a { color: inherit; }
  * (L = --lh-body). The float ends above line 4; flow-root keeps it inside a
  * first paragraph shorter than three lines (it would run into a blockquote).
  * Posts: first child only, so not when a heading comes first. */
-.ak-post-body > p:first-child,
+.ak-post-part:first-child > p:first-child,
 .ak-project-body > p:first-of-type { display: flow-root; }
-.ak-post-body > p:first-child::first-letter,
+.ak-post-part:first-child > p:first-child::first-letter,
 .ak-project-body > p:first-of-type::first-letter {
   float: left;
   font-family: var(--serif);
@@ -1607,7 +1611,7 @@ h1, h2, h3, h4, h5, h6 {
  * over the category pills, so it starts where the pills do) is pulled left by
  * its first glyph's own bearing (--lsb, set inline by scripts/build.mjs from
  * the font at its weight), so its ink starts on the edge. */
-.ak-post-body > :is(h2, h3, h4, h5, h6),
+.ak-post-part > :is(h2, h3, h4, h5, h6),
 .ak-project-body > :is(h2, h3, h4, h5, h6),
 .ak-post-cats-label { margin-left: calc(-1em * var(--lsb, 0)); }
 
