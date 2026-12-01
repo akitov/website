@@ -198,6 +198,18 @@ html, body {
 img { max-width: 100%; display: block; border-radius: var(--radius); }
 a { color: inherit; }
 
+/* ----------------------------- PAGE FADE-IN ----------------------------- */
+
+/* Everything after the header (previous/next, the content, the footer) fades
+ * in when a page loads. The header has no animation, and the browser keeps the
+ * previous page on screen until the new one is drawn, so the header appears to
+ * stay while the content under it changes. No fill mode: once the 200ms are
+ * over the animation no longer applies to the elements. */
+@media (prefers-reduced-motion: no-preference) {
+  .ak-header ~ * { animation: ak-fade-in 200ms ease-out; }
+}
+@keyframes ak-fade-in { from { opacity: 0; } }
+
 /* ----------------------------- HEADER ----------------------------- */
 
 .ak-header,
