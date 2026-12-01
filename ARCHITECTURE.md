@@ -238,6 +238,22 @@ To add an icon:
    Commit the new `.woff2` files.
 4. If its `inkBottom` isn't 0, set `.ak-icon-<name> { --yb: <inkBottom> }`.
 
+### Favicon
+
+The favicon is the red "ak" (`#e10000`, the same as `--accent`).
+`assets/favicon/icon.svg` is the master: a redraw of the original 54x42 PNG
+as one path, in that PNG's pixel grid, so its coordinates read as pixels of
+the original. The viewBox is a square around the letters.
+
+`scripts/favicons.py` renders the other sizes from it: `/favicon.ico` (16, 32
+and 48 px, at the site root because browsers ask for it there),
+`apple-touch-icon.png` (180 px) and `icon-192.png` / `icon-512.png` for
+`site.webmanifest`. The last three sit on white with padding, because iOS and
+Android fill a transparent background with black or their own colour.
+`templates/layout.html` links all of them. After editing `icon.svg`, run:
+`python3 -m venv /tmp/fv && /tmp/fv/bin/pip install skia-python pillow numpy && /tmp/fv/bin/python scripts/favicons.py`
+and commit the regenerated files.
+
 ### Fluid sizes
 
 There is one layout for all widths, not a set of breakpoints. `:root` in
@@ -375,7 +391,9 @@ projects/<slug>/               one folder per project
 redirects.txt                  old URL → new URL
 styles.css                     all styles
 js/main.js home.js work.js     small browser scripts
-assets/                        profile.jpg (header + about photo) / avatar.svg (favicon) / fonts/
+assets/                        profile.jpg (header + about photo) / favicon/ / fonts/
+favicon.ico                    16/32/48 px icon at the site root (generated, see "Favicon")
+scripts/favicons.py            renders the favicon PNGs and favicon.ico from icon.svg
 scripts/build.mjs              builds _site/
 scripts/serve.mjs              local preview
 scripts/vendor/marked.js       Markdown converter (saved copy, MIT)

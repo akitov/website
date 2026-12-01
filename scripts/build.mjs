@@ -30,7 +30,7 @@ const SITE_NAME = 'Alexander Kitov';
 const SITE_DESCRIPTION = 'Alexander Kitov — Product Manager and Entrepreneur. Notes on product, life, and people.';
 
 // Copied into _site/ as they are.
-const STATIC = ['styles.css', 'js', 'assets'];
+const STATIC = ['styles.css', 'js', 'assets', 'favicon.ico'];
 
 const TYPE_LABELS = { quote: 'A Quote', lesson: 'A Lesson', event: 'An Event' };
 
