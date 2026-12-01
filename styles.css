@@ -207,6 +207,17 @@ a { color: inherit; }
  * over the animation no longer applies to the elements. */
 @media (prefers-reduced-motion: no-preference) {
   .ak-header ~ * { animation: ak-fade-in 200ms ease-out; }
+  /* The blocks inside them also wait, each for its own random time of up to
+   * 100ms, so they appear one after another, in a different order on every
+   * load. random() gives every element its own value. A browser
+   * that doesn't know random() drops this rule, and the page fades in as one. */
+  :is(
+    .ak-prevnext-link, .ak-listing-h1, .ak-pill, .ak-work-tile, .ak-post-grid-item,
+    .ak-hero > *, .ak-post-side, .ak-post-body > *, .ak-post-cats,
+    .ak-project-cover, .ak-project-main > *, .ak-project-side, .ak-project-row,
+    .ak-about-photo, .ak-about-social, .ak-about-bio > *, .ak-about-section-h, .ak-endorse-item, .ak-strive-item,
+    .ak-footer-inner > *
+  ) { animation: ak-fade-in 200ms ease-out random(0ms, 100ms) backwards; }
 }
 @keyframes ak-fade-in { from { opacity: 0; } }
 
