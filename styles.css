@@ -230,9 +230,15 @@ a { color: inherit; }
      * starts every animation when the page loads. */
     timeline-trigger: --in-view view() entry 25% exit 1000000%;
     animation-trigger: --in-view play-once;
+    /* A group stays hidden until its pictures have arrived (the script in
+     * the page's head marks them), so a picture never pops in after its
+     * group has landed. It waits 3s at most, in case a picture never comes
+     * or scripts are off. */
+    &:has(img:not(.is-in)) { animation: ak-wait 3s backwards; }
   }
 }
 @keyframes ak-fade-in { from { opacity: 0; } }
+@keyframes ak-wait { from, to { opacity: 0; } }
 /* A group also starts a random 8 to 20px lower and moves up into its place. */
 @keyframes ak-rise-in { from { opacity: 0; translate: 0 random(8px, 20px); } }
 

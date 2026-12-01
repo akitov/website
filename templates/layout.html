@@ -25,6 +25,12 @@
           html.classList.add('ak-greeted');
         }
         addEventListener('pageshow', function (e) { if (e.persisted) html.classList.add('ak-greeted'); });
+
+        /* Mark each image once it has arrived (or failed to), so a block can
+         * wait for its pictures before it appears (PAGE FADE-IN in styles.css). */
+        function arrived(e) { if (e.target.tagName === 'IMG') e.target.classList.add('is-in'); }
+        document.addEventListener('load', arrived, true);
+        document.addEventListener('error', arrived, true);
       })();
     </script>
     <!-- The browser fetches the HTML of a same-site link when the pointer rests on it or presses it. -->
