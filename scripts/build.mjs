@@ -101,6 +101,58 @@ function parseFrontmatter(raw) {
 const skipName = (n) => n.startsWith('.') || n.startsWith('_');
 const isRelative = (src) => !/^(\/|[a-z][a-z0-9+.-]*:)/i.test(src);
 
+/* Intrinsic pixel size of a PNG or JPEG, read from the file header, so the
+ * build can write each content image's width/height and the browser reserves
+ * its box before the image loads. Without it the page's layout jumps as each
+ * image arrives. The browser's own style is `aspect-ratio: auto w/h`, so the
+ * natural ratio still wins once the image loads: the attributes change
+ * nothing at rest, they only reserve the box early. No dependency: a few
+ * bytes of header parsing. Any other format, or an unreadable file, yields
+ * null and no attributes (so, no change). */
+const imgDims = new Map(); // image URL -> { w, h }
+
+function jpegSize(buf) {
+  let p = 2; // past the SOI marker (FF D8)
+  while (p + 1 < buf.length) {
+    if (buf[p] !== 0xff) { p++; continue; }
+    const marker = buf[p + 1];
+    if (marker === 0xff) { p++; continue; } // fill byte
+    // Markers with no length: SOI, EOI, TEM, and the restart markers.
+    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { p += 2; continue; }
+    if (p + 4 > buf.length) return undefined; // need more bytes
+    // SOF0..SOF15 carry the frame's height/width; skip DHT (C4), JPG (C8), DAC (CC).
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      if (p + 9 > buf.length) return undefined;
+      return { h: buf.readUInt16BE(p + 5), w: buf.readUInt16BE(p + 7) };
+    }
+    p += 2 + buf.readUInt16BE(p + 2); // skip this segment and continue
+  }
+  return undefined;
+}
+
+async function readImageSize(file) {
+  let fh;
+  try {
+    fh = await fs.open(file, 'r');
+    const head = Buffer.alloc(65536);
+    const { bytesRead } = await fh.read(head, 0, head.length, 0);
+    let buf = head.subarray(0, bytesRead);
+    if (buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47) {
+      return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }; // PNG IHDR
+    }
+    if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+      let d = jpegSize(buf);
+      if (d === undefined) { d = jpegSize(await fs.readFile(file)); } // SOF past the 64 KB header
+      return d || null;
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    await fh?.close();
+  }
+}
+
 async function readContent(dir, urlBase) {
   const items = [];
   for (const entry of await fs.readdir(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -131,6 +183,14 @@ async function readContent(dir, urlBase) {
     // `images: [hero.jpg]` means the file in this folder.
     const raw = Array.isArray(fm.images) ? fm.images : fm.images || fm.image ? [fm.images || fm.image] : [];
     const images = raw.map((src) => (isRelative(src) ? url + src.replace(/^\.\//, '') : src));
+    // Record the pixel size of the card/sidebar image (images[0]) and the
+    // project cover so their <img> reserves height before it loads.
+    for (const rel of [raw[0], fm.cover]) {
+      if (!rel || !isRelative(rel)) continue;
+      const name = rel.replace(/^\.\//, '');
+      const dims = await readImageSize(path.join(folder, name));
+      if (dims) imgDims.set(url + name, dims);
+    }
     items.push({
       slug,
       folder,
@@ -169,7 +229,11 @@ function postDescription(p) {
 const quoteHtml = (q) => esc(q).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 const quotePlain = (q) => String(q ?? '').replace(/\*([^*]+)\*/g, '$1');
 
-const img = (src, alt) => `<img src="${esc(src)}" alt="${esc(alt)}" />`;
+const dimsAttr = (src) => {
+  const d = imgDims.get(src);
+  return d ? ` width="${d.w}" height="${d.h}"` : '';
+};
+const img = (src, alt) => `<img src="${esc(src)}" alt="${esc(alt)}"${dimsAttr(src)} />`;
 
 /* Markdown images with a title, ![alt](x.png "Caption"), become a captioned
  * frame. Images without a title stay plain <img>. */
@@ -340,7 +404,7 @@ function postCard(p) {
   const title = postTitle(p);
   return `
       <article class="ak-post-grid-item">${meta}
-        ${p.images[0] ? `<a href="${postUrl(p)}"><img class="ak-post-image" src="${esc(p.images[0])}" alt="${esc(title)}" /></a>` : ''}
+        ${p.images[0] ? `<a href="${postUrl(p)}"><img class="ak-post-image" src="${esc(p.images[0])}" alt="${esc(title)}"${dimsAttr(p.images[0])} /></a>` : ''}
         <h2 class="ak-post-title"><a href="${postUrl(p)}">${esc(title)}</a></h2>
         <p class="ak-post-excerpt">${esc(p.subtitle)}</p>
         <a class="ak-arrow-link" href="${postUrl(p)}">Read More...</a>
