@@ -223,12 +223,12 @@ a { color: inherit; }
   .ak-footer {
     animation: ak-rise-in 200ms ease-out random(0ms, 100ms) backwards;
     /* A group below the window waits, hidden, and its animation starts when
-     * a tenth of it is inside the window (for a group taller than the window:
-     * a tenth of a window of it). The range runs on far past the top of the window,
+     * a quarter of it is inside the window (for a group taller than the window:
+     * a quarter of a window of it). The range runs on far past the top of the window,
      * so a group at or above the window counts as arrived (after a jump or
      * Back). A browser without scroll triggers ignores these two lines and
      * starts every animation when the page loads. */
-    timeline-trigger: --in-view view() entry 10% exit 1000000%;
+    timeline-trigger: --in-view view() entry 25% exit 1000000%;
     animation-trigger: --in-view play-once;
   }
 }
