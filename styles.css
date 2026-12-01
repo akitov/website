@@ -205,7 +205,7 @@ a { color: inherit; }
  * previous page on screen until the new one is drawn, so the header appears to
  * stay while the content under it changes. No fill mode: once the 200ms are
  * over the animation no longer applies to the elements. */
-@media (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) {
   .ak-header ~ * { animation: ak-fade-in 200ms ease-out; }
   /* TRIAL: the groups inside them (the title, the pill row, the grid, the
    * text column…) also wait, each for its own random time of up to 100ms, so
@@ -213,10 +213,21 @@ a { color: inherit; }
    * random() gives every element its own value. A browser that doesn't know
    * random() drops this rule, and the page fades in as one. Two groups are
    * split further: the grids into their tiles and cards, and a post's body
-   * into its sidebar, its text and its categories. */
-  .ak-header ~ * > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap),
+   * into its sidebar, its text and its categories. The footer is one group. */
+  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap),
   .ak-work-tile, .ak-post-grid-item,
-  .ak-post-side, .ak-post-body, .ak-post-cats { animation: ak-rise-in 200ms ease-out random(0ms, 100ms) backwards; }
+  .ak-post-side, .ak-post-body, .ak-post-cats,
+  .ak-footer {
+    animation: ak-rise-in 200ms ease-out random(0ms, 100ms) backwards;
+    /* A group below the window waits, hidden, and its animation starts when
+     * half of it is inside the window (for a group taller than the window:
+     * half a window of it). The range runs on far past the top of the window,
+     * so a group at or above the window counts as arrived (after a jump or
+     * Back). A browser without scroll triggers ignores these two lines and
+     * starts every animation when the page loads. */
+    timeline-trigger: --in-view view() entry 50% exit 1000000%;
+    animation-trigger: --in-view play-once;
+  }
 }
 @keyframes ak-fade-in { from { opacity: 0; } }
 /* A group also starts a random 8 to 20px lower and moves up into its place. */
