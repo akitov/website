@@ -395,6 +395,18 @@ function prevNext(prev, next, href, label) {
 `;
 }
 
+/* Post and project pages tell the browser to fetch the HTML of their
+ * previous and next page ahead of the click (speculation rules: plain JSON
+ * the browser reads, no script of ours; browsers without them ignore it).
+ * Returns a `<script type="speculationrules">` for the end of the body
+ * (empty if there is no neighbour). */
+function prefetchList(urls) {
+  const list = urls.filter(Boolean);
+  if (!list.length) return '';
+  const rules = { prefetch: [{ source: 'list', urls: list, eagerness: 'immediate' }] };
+  return `    <script type="speculationrules">\n    ${JSON.stringify(rules)}\n    </script>`;
+}
+
 /* Hero: the title and the line under it, the one component blog posts and
  * project pages share (.ak-hero in styles.css), so both have the same sizes
  * and spacing. titleHtml and subHtml are HTML; subHtml may be empty. Quote
@@ -485,6 +497,7 @@ function postPage(p, prev, next, categories) {
     nav: 'notes', // NOTES is a post's section, as WORK is a project's
     main,
     stylesheet: p.stylesheet,
+    scripts: prefetchList([prev && postUrl(prev), next && postUrl(next)]),
     extraMeta: [
       `<meta property="og:type" content="article" />`,
       p.date && `<meta property="article:published_time" content="${isoDate(p.date)}" />`,
@@ -604,6 +617,7 @@ function projectPage(p, prev, next) {
     nav: 'work',
     main,
     stylesheet: p.stylesheet,
+    scripts: prefetchList([prev && projectUrl(prev), next && projectUrl(next)]),
   });
 }
 
