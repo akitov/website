@@ -213,34 +213,55 @@ a { color: inherit; }
    * random() gives every element its own value. A browser that doesn't know
    * random() drops this rule, and the page fades in as one. Some groups are
    * split further: the grids into their tiles and cards; a post's body into
-   * its sidebar, the parts of its text (the build starts a part at every
-   * heading) and its categories; a project into its title, its text with the
-   * sidebar, and each caption with its images. The footer is one group. */
+   * its sidebar and its categories; a project into its title and its
+   * sidebar. The footer is one group. */
   .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner),
   .ak-work-tile, .ak-post-grid-item,
-  .ak-post-side, .ak-post-body > *, .ak-post-cats,
-  .ak-project-inner > :not(.ak-project-rows), .ak-project-row,
+  .ak-post-side, .ak-post-cats,
+  .ak-project-inner > :not(.ak-project-rows, .ak-project-body-wrap), .ak-project-side,
   .ak-footer {
     animation: ak-rise-in 200ms ease-out random(0ms, 100ms) backwards;
+  }
+  /* The text of posts and projects arrives element by element, as on First
+   * Round Review: every paragraph, heading, quote, figure and list item of a
+   * post; a project's paragraphs, each caption (its rule, heading and text
+   * together) and each picture. Each starts 24px lower and transparent, and
+   * settles slowly: opacity over 1s, the rise over 1.1s, no delay. */
+  .ak-post-part > :not(ol, ul), .ak-post-part > :is(ol, ul) > li,
+  .ak-project-main > img, .ak-project-body > *, .ak-project-caption,
+  :is(.ak-project-gallery, .ak-project-images) > img {
+    animation: ak-fade-in 1s ease backwards, ak-rise 1.1s cubic-bezier(.16, .84, .24, 1) backwards;
+  }
+  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner),
+  .ak-work-tile, .ak-post-grid-item,
+  .ak-post-side, .ak-post-cats,
+  .ak-project-inner > :not(.ak-project-rows, .ak-project-body-wrap), .ak-project-side,
+  .ak-footer,
+  .ak-post-part > :not(ol, ul), .ak-post-part > :is(ol, ul) > li,
+  .ak-project-main > img, .ak-project-body > *, .ak-project-caption,
+  :is(.ak-project-gallery, .ak-project-images) > img {
     /* A group below the window waits, hidden, and its animation starts when
      * a quarter of it is inside the window (for a group taller than the window:
      * a quarter of a window of it). The range runs on far past the top of the window,
      * so a group at or above the window counts as arrived (after a jump or
      * Back). A browser without scroll triggers ignores these two lines and
-     * starts every animation when the page loads. */
+     * starts every animation when the page loads. One trigger per animation:
+     * Chrome doesn't repeat the list, so the text's second animation (the
+     * rise) would otherwise run at load and be over before it is seen. */
     timeline-trigger: --in-view view() entry 25% exit 1000000%;
-    animation-trigger: --in-view play-once;
+    animation-trigger: --in-view play-once, --in-view play-once;
     /* A group stays hidden until its pictures have arrived (the script in
      * the page's head marks them), so a picture never pops in after its
      * group has landed. It waits 3s at most, in case a picture never comes
-     * or scripts are off. */
-    &:has(img:not(.is-in)) { animation: ak-wait 3s backwards; }
+     * or scripts are off. A picture on its own waits for itself. */
+    &:has(img:not(.is-in)), &:is(img:not(.is-in)) { animation: ak-wait 3s backwards; }
   }
 }
 @keyframes ak-fade-in { from { opacity: 0; } }
 @keyframes ak-wait { from, to { opacity: 0; } }
 /* A group also starts a random 8 to 20px lower and moves up into its place. */
 @keyframes ak-rise-in { from { opacity: 0; translate: 0 random(8px, 20px); } }
+@keyframes ak-rise { from { translate: 0 24px; } }
 
 /* ----------------------------- HEADER ----------------------------- */
 
