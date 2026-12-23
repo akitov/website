@@ -57,15 +57,15 @@
 
   /* Weights: the scale, then the roles that use it. --w-black is the
    * heaviest weight on the site; nothing goes above it. */
-  --w-light: 250;
-  --w-normal: 350;  /* body text, and light text: nav, titles, lede, quotes, pills */
-  --w-bold: 450;    /* section headings (post h2-h4, project h2) */
-  --w-heavy: 550;   /* headlines (h1s), drop caps, <strong>, about section headings */
-  --w-black: 650;   /* the active nav link and the quote marks */
+  --w-light: 300;
+  --w-normal: 400;  /* body text, and light text: nav, titles, lede, quotes, pills */
+  --w-bold: 500;    /* section headings (post h2-h4, project h2) */
+  --w-heavy: 600;   /* headlines (h1s), drop caps, <strong>, about section headings */
+  --w-black: 700;   /* the active nav link and the quote marks */
   /* About Beige's capital-stem left side bearing (H, I, B, E...) at
-   * --w-normal (body text), in em: 95 / 1000. The build checks it against
+   * --w-normal (body text), in em: 90 / 1000. The build checks it against
    * the font. */
-  --lsb-text: .095;
+  --lsb-text: .09;
 
   /* Side gutters: 14px on phones. */
   --gutter: clamp(14px, calc(14px + 10 * var(--t)), 24px);
@@ -151,6 +151,13 @@
   --fs-body:      calc(clamp(15px,   min(calc(15px   +  4.684 * var(--t)), calc(.1649vw + 15.799px)), 18.2px) + var(--phone-plus));  /* 16 / 17.1 / 18.2 */
   --fs-side:      clamp(12px,   min(calc(12px   +  4.461 * var(--t)), calc(.1499vw + 12.817px)), 15px);    /* 12 / 14 / 15 */
   --lh-body:      calc(clamp(21.6px, min(calc(21.6px + 9.414 * var(--t)), calc(.2578vw + 23.786px)), 27.54px) + 1.44 * var(--phone-plus)); /* 23 / 25.82 / 27.54: 90% of the original's 24 / 28.69 / 30.6, + 1.44 x the phone extra */
+  /* Body copy (posts, the about bio). Both in em, so they follow the text
+   * size down to phones. The paragraph gap is twice the desktop 12.8px at
+   * 18.2px text: 25.6 at 1456 and up, 24 at 768, 22.5 on phones (16px text,
+   * which needs less space than larger desktop copy). The tracking is the
+   * -0.015rem tuned on desktop, as a share of the 18.2px text there. */
+  --p-gap-body:   1.4066em;
+  --ls-body:      -0.0137em;
   /* Three-line drop cap: its cap height (.72em) = two lines + one body cap height. */
   --fs-dropcap:   calc(var(--fs-body) + 2 * var(--lh-body) / .72);            /* 80 / 88.8 / 94.7 */
   /* h2 = 0.80 x the hero title, h3 = 0.66 x (phones keep 21 / 16.6) */
@@ -474,7 +481,7 @@ a { color: inherit; }
 .ak-footer-link:hover { color: #940000; }
 .ak-footer-copy {
   font-size: calc(clamp(9.625px, calc(9.625px + 3.175 * var(--tp)), 12.8px) + clamp(0px, calc(.7 * var(--t2)), .7px));
-  font-weight: 375;
+  font-weight: 400;
   color: #808080;
   font-family: var(--sans);
 }
@@ -554,7 +561,7 @@ a { color: inherit; }
 .ak-post-meta .ak-pill, .ak-side-chip {
   display: inline-block;
   font-size: inherit;
-  font-weight: 415;
+  font-weight: 500;
   color: #000;
   background: #f5f5f5;
   padding: .1867em .4667em;
@@ -605,7 +612,7 @@ a { color: inherit; }
 }
 
 /* Original .meta: Helvetica .875rem, .meta .date bold black. Same values as
- * the post sidebar's .ak-side-meta: 14 / 15px, 415, #555; date 610, #000. */
+ * the post sidebar's .ak-side-meta: 14 / 15px, 500, #555; date 700, #000. */
 .ak-post-meta {
   font-family: var(--sans);
   font-size: var(--fs-tile-meta);
@@ -615,8 +622,8 @@ a { color: inherit; }
   gap: 4px;
   flex-wrap: wrap;
 }
-.ak-post-meta .ak-date { font-weight: 610; color: #000; }
-.ak-post-meta .ak-type { color: #555; font-weight: 415; }
+.ak-post-meta .ak-date { font-weight: 700; color: #000; }
+.ak-post-meta .ak-type { color: #555; font-weight: 500; }
 
 /* Original h2.entry-title: Source Sans Pro 300, 2.75rem / 1.2. */
 /* Tile titles scale with their column (container units, see
@@ -644,7 +651,7 @@ a { color: inherit; }
 .ak-post-excerpt {
   font-family: var(--serif);
   font-size: calc(var(--fs-tile-copy) + var(--phone-plus)); /* Read More keeps --fs-tile-copy */
-  font-weight: 360;
+  font-weight: 400;
   color: #555;
   line-height: var(--lh-tile-copy);
   margin: 0;
@@ -796,7 +803,7 @@ a { color: inherit; }
 }
 .ak-post-grid .ak-quote-author {
   font-size: clamp(0.875rem, calc(12.25px + 9.54 * var(--t)), 16.8px);
-  font-weight: 360;
+  font-weight: 400;
   font-style: italic;
   line-height: normal;
   margin-top: clamp(8.78px, calc(18px - 20.06 * var(--t)), 18px);
@@ -865,7 +872,7 @@ a { color: inherit; }
   gap: .34em; /* ink to ink: the caret's side bearing is pulled in below */
   font-family: var(--sans);
   font-size: var(--fs-prevnext);
-  font-weight: 440;
+  font-weight: 500;
   line-height: 1.77em;
   color: var(--accent);
   text-decoration: none;
@@ -920,6 +927,7 @@ a { color: inherit; }
   font-weight: var(--w-normal);
   line-height: 1.41;
   color: #222;
+  letter-spacing: -0.015em; /* the -0.02rem tuned on desktop, as a share of the 22px text there */
   max-width: 82.906%; /* bootstrap .span10 */
   margin: 0 auto;
 }
@@ -965,7 +973,7 @@ a { color: inherit; }
   padding: calc(.44 * var(--fs-body));
   font-family: var(--sans);
   font-size: var(--fs-side);
-  font-weight: 415;
+  font-weight: 500;
   color: #555;
   --side-lh: calc(1.4 * var(--fs-side)); /* tighter than the gap between items, so each item reads as one */
   line-height: var(--side-lh);
@@ -978,7 +986,7 @@ a { color: inherit; }
 .ak-side-meta .ak-side-chip { margin-block: -.15em; }
 .ak-side-meta a { text-decoration: none; }
 .ak-side-meta a:not(.ak-side-chip) { color: var(--accent); } /* keeps the shared chip black */
-.ak-side-date { display: block; font-weight: 610; color: #000; } /* size inherits .meta, as in the original */
+.ak-side-date { display: block; font-weight: 700; color: #000; } /* size inherits .meta, as in the original */
 
 /* Body column */
 .ak-post-body {
@@ -990,7 +998,7 @@ a { color: inherit; }
 }
 .ak-post-body > :first-child,
 .ak-post-part:first-child > :first-child { margin-top: 0; }
-.ak-post-body p { margin: 0 0 max(calc(15px - 6.692 * var(--t)), min(calc(11.52px + 1.067 * var(--t)), 12.8px)); } /* 15 / 12 / 12.8 */
+.ak-post-body p { margin: 0 0 var(--p-gap-body); letter-spacing: var(--ls-body); }
 .ak-post-body strong,
 .ak-post-body b { font-weight: var(--w-heavy); }
 /* Drop cap, posts and projects (same copy settings): three lines tall at any
@@ -1042,23 +1050,28 @@ a { color: inherit; }
   font-weight: var(--w-bold);
   --lh: 1.2424em;
   color: #000;
-  margin: calc(2.2222 * var(--post-em)) 0 calc(1.3333 * var(--post-em)); /* CSS 2.5rem 0 1.5rem */
+  margin: calc(3.3333 * var(--post-em)) 0 calc(1.3333 * var(--post-em)); /* CSS 2.5rem 0 1.5rem, top 50% more */
 }
 .ak-post-body h3 {
   font-size: var(--fs-post-h3);
   font-weight: var(--w-bold);
   --lh: 1.24em;
   color: #000;
-  margin: calc(2.2222 * var(--post-em)) 0 calc(1.3333 * var(--post-em));
+  margin: calc(3.3333 * var(--post-em)) 0 calc(1.3333 * var(--post-em));
 }
 .ak-post-body h4 {
   font-size: var(--fs-post-h4);
   font-weight: var(--w-bold);
   --lh: 1.576em;
   color: #222;
-  margin: calc(1.7778 * var(--post-em)) 0 calc(.8889 * var(--post-em)); /* CSS 2rem 0 1rem */
+  margin: calc(2.6667 * var(--post-em)) 0 calc(.8889 * var(--post-em)); /* CSS 2rem 0 1rem, top 50% more */
 }
 .ak-post-body h4 strong { font-weight: inherit; }
+/* A heading right under another heading (h3 then h4) drops its top margin,
+ * so the gap below a heading is the same whatever follows it. Each heading
+ * starts its own part (build.mjs, postParts): a part that ends in a
+ * heading holds only that heading. */
+.ak-post-part:has(> :last-child:is(h2, h3, h4, h5, h6)) + .ak-post-part > :first-child { margin-top: 0; }
 .ak-post-body img { margin: var(--post-em) 0; } /* CSS 1em */
 /* ![alt](x.png "Caption"): the original's figure.thumbnail frame. */
 .ak-figure {
@@ -1075,7 +1088,7 @@ a { color: inherit; }
   padding: 9px;
   font-family: var(--sans);
   font-size: var(--fs-caption);
-  font-weight: 455;
+  font-weight: 500;
   line-height: 1.59;
   color: #555;
 }
@@ -1240,12 +1253,12 @@ a { color: inherit; }
 .ak-project-side dl {
   font-family: var(--sans);
   font-size: var(--fs-side);
-  font-weight: 415;
+  font-weight: 500;
   line-height: calc(1.4 * var(--fs-side));
   color: #555;
   margin: 0;
 }
-.ak-project-side dt { font-weight: 610; color: #000; }
+.ak-project-side dt { font-weight: 700; color: #000; }
 .ak-project-side dd { margin: 0; }
 .ak-project-side dd + dt { margin-top: .5em; }
 /* Captioned gallery (`<!-- gallery -->` in the .md, see scripts/build.mjs):
@@ -1402,7 +1415,7 @@ a { color: inherit; }
 /* Body copy: Helvetica 1rem / 1.6rem #555 in the original; paragraphs were
  * <br><br>, so one blank line between them. */
 /* Bio: the blog post copy (.ak-post-body p: size, weight, leading, colour,
- * paragraph gap). Its margins keep the first and last baselines where the
+ * tracking, paragraph gap). Its margins keep the first and last baselines where the
  * original's smaller copy (--ab-body / --ab-lh) put them, so the gaps to
  * the links above and to "Most endorsed" below don't change. */
 .ak-about-bio {
@@ -1416,7 +1429,8 @@ a { color: inherit; }
   font-weight: var(--w-normal);
   line-height: var(--lh-body);
   color: #555;
-  margin: 0 0 max(calc(15px - 6.692 * var(--t)), min(calc(11.52px + 1.067 * var(--t)), 12.8px)); /* the post's paragraph gap */
+  letter-spacing: var(--ls-body);
+  margin: 0 0 var(--p-gap-body);
 }
 .ak-about-bio p:last-child { margin-bottom: 0; }
 .ak-about-bio strong { font-weight: var(--w-heavy); }
@@ -1649,15 +1663,9 @@ h1, h2, h3, h4, h5, h6 {
 .ak-hero.is-quote .ak-qm-open { margin-right: 0em; }
 .ak-hero.is-quote .ak-qm-close { margin-left: .05em; }
 
-/* 1x screens: small thin text has sub-pixel stems and its diagonals and
- * curves (W, O, brackets) render grey and broken. Raise those weights so the
- * strokes are solid. Larger --w-normal (350) text is already heavy enough.
- * Retina is unchanged. */
+/* 1x screens: the nav's thin capitals have sub-pixel stems, and the W's
+ * diagonals render 1px with gaps; 500 makes them a solid 2px. Retina is
+ * unchanged. */
 @media (max-resolution: 1.49dppx) {
-  .ak-pill,
-  .ak-footer-link,
-  .ak-post-body blockquote p { font-weight: 380; }
-  /* The nav's capitals: at 380 the W's diagonals are 1px with gaps; 450
-   * makes them a solid 2px. */
-  .ak-nav-link:not(.is-active) { font-weight: 450; }
+  .ak-nav-link:not(.is-active) { font-weight: 500; }
 }
