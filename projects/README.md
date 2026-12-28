@@ -44,6 +44,14 @@ A line like this in the text, in its own paragraph or at the end of one:
 It looks like the sidebar's details (Position, Date): under the text on wide
 screens, after the date on phones. One per project.
 
+## Text further down in a gallery section
+
+Under `<!-- gallery -->`, a `<!-- row -->` line on its own starts a second row
+in the same section, without a heading or a divider line. The text after it
+stands level with the next picture instead of under the section's first text;
+on phones it comes between the two pictures. Put the pictures of each row
+after its text.
+
 ## Video in the gallery
 
 Under `<!-- gallery -->`, an `.mp4` works like a picture:
