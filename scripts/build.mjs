@@ -28,6 +28,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT = path.join(ROOT, '_site');
 const SITE_URL = (process.env.SITE_URL || 'https://alexkitov.com').replace(/\/+$/, '');
 const SITE_NAME = 'Alexander Kitov';
+// The short form people also search for, given to search engines as the other
+// name of the site and the person (structured data).
+const ALT_NAME = 'Alex Kitov';
 // The current role: About's Experience list, the page descriptions of Home and
 // About, the text files and the structured data read it from here.
 // In pages/*.html write {{job_title}}, {{company}} and {{company_url}}.
@@ -35,7 +38,7 @@ const ROLE = { title: 'VP of Product', company: 'Telerik Academy', url: 'https:/
 const PLACE = { city: 'Sofia', country: 'Bulgaria' };
 // About's Experience list has to name each of these, or the build stops.
 const EMPLOYERS = [ROLE.company, 'ZenGo', 'Paysafe', 'Perpetto', 'betahaus', 'artundweise'];
-const HOME_DESCRIPTION = `${SITE_NAME} is a product leader in ${PLACE.city}, ${PLACE.country}, and ${ROLE.title} at ${ROLE.company}. He builds new products in crypto, AI and e-commerce.`;
+const HOME_DESCRIPTION = `Alexander (Alex) Kitov is a product leader in ${PLACE.city}, ${PLACE.country}, and ${ROLE.title} at ${ROLE.company}. He builds new products in crypto, AI and e-commerce.`;
 const ABOUT_DESCRIPTION = `${SITE_NAME} is ${ROLE.title} at ${ROLE.company} in ${PLACE.city}, ${PLACE.country}. Before that: ZenGo, Paysafe, Perpetto and betahaus Sofia.`;
 
 // Copied into _site/ as they are.
@@ -232,6 +235,10 @@ function postDescription(p) {
   if (p.fm.type === 'quote' && p.fm.quote) return `"${quotePlain(p.fm.quote)}"${p.fm.author ? ` — ${p.fm.author}` : ''}`;
   return p.subtitle;
 }
+/* What search results and link previews say about a post or project:
+ * `description:`, or else the fallback (the quote or the subtitle). It isn't
+ * shown on the page. */
+const metaDescription = (p, fallback) => p.fm.description || fallback;
 
 /* `author:` is the person a post quotes, so the page says "Quote from ..."
  * or "Lesson from ...", from the post's type, and the name doesn't read as
@@ -456,9 +463,11 @@ function postCard(p) {
 }
 
 const listingDescription = (category) =>
-  category ? `Posts about ${category} by ${SITE_NAME}.` : `Notes on product, life, and people by ${SITE_NAME}.`;
+  category ? `Posts about ${category} by ${SITE_NAME}.` : `Notes on product, UX, trust and decisions by ${SITE_NAME}: a lesson from Slack's onboarding, first principles, and the story behind a TEDxBG talk.`;
 
-/* Notes (all posts, /blog/) and each category page share this listing. */
+/* Notes (all posts, /blog/) and each category page share this listing. A
+ * category repeats a few cards from Notes, so it stays out of search results
+ * (noindex) and the sitemap. */
 function listingPage({ posts, allPosts, categories, activeCategory }) {
   const pill = (href, label, active) =>
     `<a class="ak-pill${active ? ' is-active' : ''}" href="${href}">${esc(label)}</a>`;
@@ -467,7 +476,7 @@ function listingPage({ posts, allPosts, categories, activeCategory }) {
     ...categories.map((c) => pill(categoryUrl(c.name), `${c.name} (${c.posts.length})`, c.name === activeCategory)),
   ].join('\n        ');
   const main = `    <main class="ak-content">
-      <h1 class="ak-listing-h1">${activeCategory ? `📓 / ${esc(activeCategory)}` : 'Notebook 📓'}</h1>
+      <h1 class="ak-listing-h1">${activeCategory ? `📓 / ${esc(activeCategory)}` : 'Notes 📓'}</h1>
       <nav class="ak-pills" aria-label="Categories">
         ${pills}
       </nav>
@@ -477,8 +486,9 @@ function listingPage({ posts, allPosts, categories, activeCategory }) {
     </main>`;
   return page({
     url: activeCategory ? categoryUrl(activeCategory) : '/blog/',
-    title: activeCategory || 'Notebook',
+    title: activeCategory || 'Notes',
     description: listingDescription(activeCategory),
+    noindex: Boolean(activeCategory),
     nav: 'notes',
     main,
     scripts: [
@@ -558,7 +568,7 @@ function postPage(p, prev, next, categories) {
   const order = { quote: ['link', 'type', 'date'], event: ['date', 'type', 'link', 'loc'] }[type] || ['author', 'link', 'type', 'date', 'loc'];
   const sideMeta = order.map((k) => side[k]).filter(Boolean).join('\n              ');
 
-  // "Read more ..." pills: All first (the Notebook page), then each category.
+  // "Read more ..." pills: All first (the Notes page), then each category.
   const allCount = categories.reduce((n, c) => n + c.posts.length, 0);
   const cats = [
     `<a class="ak-pill" href="/blog/">${esc(`All (${allCount})`)}</a>`,
@@ -594,7 +604,7 @@ function postPage(p, prev, next, categories) {
   const ld = {
     '@type': 'BlogPosting',
     headline: title,
-    description: postDescription(p) || undefined,
+    description: metaDescription(p, postDescription(p)) || undefined,
     datePublished: isoDate(p.date) || undefined,
     image: p.images[0] ? absUrl(p.images[0]) : undefined,
     author: PERSON,
@@ -603,7 +613,7 @@ function postPage(p, prev, next, categories) {
   return page({
     url: postUrl(p),
     title,
-    description: postDescription(p),
+    description: metaDescription(p, postDescription(p)),
     image: p.images[0],
     nav: 'notes', // NOTES is a post's section, as WORK is a project's
     main,
@@ -656,6 +666,14 @@ function workPage(projects) {
       '<script src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js"></script>',
       '<script type="module" src="/js/work.js"></script>',
     ].map((l) => `    ${l}`).join('\n'),
+    // The site's name in Google results:
+    // https://developers.google.com/search/docs/appearance/site-names
+    extraMeta: [structuredData({
+      '@type': 'WebSite',
+      name: SITE_NAME,
+      alternateName: [ALT_NAME, new URL(SITE_URL).host],
+      url: absUrl('/'),
+    }, '/')],
   });
 }
 
@@ -773,15 +791,15 @@ function projectPage(p, prev, next) {
   const ld = {
     '@type': 'Article',
     headline: title,
-    description: p.subtitle || undefined,
+    description: metaDescription(p, p.subtitle) || undefined,
     image: p.images[0] ? absUrl(p.images[0]) : undefined,
     author: PERSON,
     mainEntityOfPage: absUrl(projectUrl(p)),
   };
   return page({
     url: projectUrl(p),
-    title,
-    description: p.subtitle,
+    title: fm.search_title || title,
+    description: metaDescription(p, p.subtitle),
     image: p.images[0],
     nav: 'work',
     main,
@@ -872,9 +890,11 @@ ${items}
 `;
 }
 
+/* No <lastmod>: a post's date is when it was written, not when its page last
+ * changed, and Google ignores dates that don't match the page. */
 function sitemapXml(urls) {
   const body = urls
-    .map((u) => `  <url>\n    <loc>${absUrl(u.loc)}</loc>${u.lastmod ? `\n    <lastmod>${u.lastmod}</lastmod>` : ''}\n  </url>`)
+    .map((u) => `  <url>\n    <loc>${absUrl(u)}</loc>\n  </url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -1045,7 +1065,7 @@ function assertNoContact(text, where) {
 
 /* Stops the build when an assistant would miss something: About without the
  * name, role, city or an employer, or a published page that isn't in a text
- * file. aboutHtml is the finished page, `urls` every page in the sitemap. */
+ * file. aboutHtml is the finished page, `urls` every published page. */
 function checkAgentVersion({ aboutHtml, urls, categoryUrls, files }) {
   const [main = ''] = aboutHtml.match(/<main[\s\S]*<\/main>/) || [];
   const { jobs } = readAbout(main);
@@ -1095,6 +1115,7 @@ export async function build() {
     '@type': 'Person',
     '@id': `${SITE_URL}/about/#person`,
     name: SITE_NAME,
+    alternateName: ALT_NAME,
     url: absUrl('/about/'),
     image: absUrl('/assets/profile.jpg'),
     jobTitle: ROLE.title,
@@ -1144,23 +1165,17 @@ export async function build() {
     add(r.from === '/' ? '/' : `${r.from}/`, redirectPage(r.to), `redirects.txt (${r.from})`);
   }
 
-  // What the sitemap and the text files have to list.
-  const published = [
-    { loc: '/' },
-    { loc: '/blog/' },
-    { loc: '/about/' },
-    ...categories.map((c) => ({ loc: categoryUrl(c.name), lastmod: isoDate(c.posts[0].date) })),
-    ...posts.map((p) => ({ loc: postUrl(p), lastmod: isoDate(p.date) })),
-    ...projects.map((p) => ({ loc: projectUrl(p) })),
-  ];
+  // What the text files have to list. The sitemap leaves out the categories.
+  const categoryUrls = categories.map((c) => categoryUrl(c.name));
+  const published = ['/', '/blog/', '/about/', ...categoryUrls, ...posts.map(postUrl), ...projects.map(projectUrl)];
   const textFiles = {
     'llms.txt': llmsTxt({ projects, posts, categories }),
     'llms-full.txt': llmsFullTxt({ about, projects, posts }),
   };
   checkAgentVersion({
     aboutHtml: pages.get('/about/').html,
-    urls: published.map((u) => u.loc),
-    categoryUrls: categories.map((c) => categoryUrl(c.name)),
+    urls: published,
+    categoryUrls,
     files: textFiles,
   });
 
@@ -1192,7 +1207,7 @@ export async function build() {
     noindex: true,
   }));
   await fs.writeFile(path.join(OUT, 'feed.xml'), feedXml(posts));
-  await fs.writeFile(path.join(OUT, 'sitemap.xml'), sitemapXml(published));
+  await fs.writeFile(path.join(OUT, 'sitemap.xml'), sitemapXml(published.filter((u) => !categoryUrls.includes(u))));
   await fs.writeFile(path.join(OUT, 'robots.txt'), robotsTxt());
   for (const [name, text] of Object.entries(textFiles)) await fs.writeFile(path.join(OUT, name), text);
 

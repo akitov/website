@@ -1,6 +1,7 @@
 ---
 title: ZEIT MAGAZIN iPad App
 subtitle: Hybrid iPad app for ZEIT MAGAZIN, the magazine of DIE ZEIT.
+description: iPad app for ZEIT MAGAZIN, the magazine of DIE ZEIT. Alexander Kitov, Art Director at artundweise, defined the interface and its visual language.
 images: [zeit-magazin-cover-grid.jpg]
 cover: zeit-magazin-cover.jpg
 logo: die-zeit-logo.png

@@ -1,6 +1,7 @@
 ---
 title: Perpetto
 subtitle: Plug-n-play personalization platform for fashion and sports online retailers.
+description: Personalization service for fashion and sports online shops, later extended as Releva.ai. Alexander Kitov was co-founder and CEO, 2014 to 2018.
 images: [perpetto-cover-grid.jpg]
 cover: perpetto-cover.jpg
 logo: perpetto-logo.png

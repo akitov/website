@@ -1,6 +1,7 @@
 ---
 title: DIE ZEIT iPad App
 subtitle: Hybrid iPad app for the German weekly newspaper DIE ZEIT.
+description: iPad app for the German weekly newspaper DIE ZEIT, App of the Week in the App Store. Alexander Kitov was Art Director at the agency artundweise.
 images: [die-zeit-cover-grid.jpg]
 cover: die-zeit-cover.jpg
 logo: die-zeit-logo.png

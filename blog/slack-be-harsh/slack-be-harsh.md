@@ -5,6 +5,7 @@ category: Product
 quote: Be harsh, in the interest of being excellent.
 author: Stewart Butterfield, Slack
 source: https://medium.com/@stewart/we-dont-sell-saddles-here-4c59524d650d
+description: '"Be harsh, in the interest of being excellent." Stewart Butterfield of Slack on looking hard at your own work, with a note by Alexander Kitov.'
 ---
 
 In “[We Don’t Sell Saddles Here](https://medium.com/@stewart/we-dont-sell-saddles-here-4c59524d650d)” Stewart Butterfield elaborates on the importance of excellence, of looking hard at your work and finding the things that do not work.
