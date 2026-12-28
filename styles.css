@@ -1306,6 +1306,9 @@ a { color: inherit; }
   margin: 12px 0 6px calc(-1em * var(--lsb, 0));
 }
 .ak-project-caption p { margin: 0 0 12px; }
+/* A `<!-- row -->` in the .md: more of the same section, so no rule. Its text
+ * starts as far below the picture's top as a heading does, cap top to cap top. */
+.ak-project-row.is-continued .ak-project-caption { border-top: 0; padding-top: 18px; }
 /* A numbered list explains the numbered markers drawn in a screenshot, so its
  * numbers 1-3 look like them: a 22px circle centred on the item's first line.
  * The digits are outlines, so they need no font. The list's own numbers stay,
@@ -1403,6 +1406,8 @@ a { color: inherit; }
   .ak-project-caption, .ak-project-images { flex: none; }
   .ak-project-caption { align-self: stretch; margin-bottom: calc(var(--pj-rule-cap) - .466em); }
   .ak-project-caption > :last-child { margin-bottom: 0; }
+  /* No rule to keep away from: the gap above goes to the text's cap top. */
+  .ak-project-row.is-continued .ak-project-caption { padding-top: 0; margin-top: -.42em; }
   .ak-project-images :is(img, video):last-child { margin-bottom: var(--pj-rule-cap); }
 }
 

@@ -678,19 +678,21 @@ function galleryVideo(line, p) {
  * project pages: everything after a `<!-- gallery -->` line in the .md file.
  * Each `## Caption` starts a row: the heading and its text on the left, the
  * images (`![alt](file.jpg)` lines) after it on the right, one under the
- * other. A line with an .mp4 becomes a video. */
+ * other. A line with an .mp4 becomes a video. A `<!-- row -->` line starts
+ * another row of the same section, without a heading or a rule above it. */
+const GALLERY_ROW = /^<!--\s*row\s*-->\s*/;
 function projectGallery(md, p) {
   return `
       <section class="ak-project-rows">${md
-    .split(/^(?=## )/m)
-    .filter((chunk) => chunk.trim())
+    .split(/^(?=## |<!--\s*row\s*-->\s*$)/m)
+    .filter((chunk) => chunk.replace(GALLERY_ROW, '').trim())
     .map((chunk) => {
-      const lines = chunk.split('\n');
+      const lines = chunk.replace(GALLERY_ROW, '').split('\n');
       const isImg = (l) => /^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(l);
       const caption = opticalEdges(marked.parse(lines.filter((l) => !isImg(l)).join('\n')), null);
       const images = lines.filter(isImg).map((l) => galleryVideo(l, p) || marked.parseInline(l.trim())).join('');
       return `
-        <div class="ak-project-row">
+        <div class="ak-project-row${GALLERY_ROW.test(chunk) ? ' is-continued' : ''}">
           <div class="ak-project-caption">${caption}</div>
           <div class="ak-project-images">${images}</div>
         </div>`;

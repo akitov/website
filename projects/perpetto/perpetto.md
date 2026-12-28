@@ -64,13 +64,16 @@ The proof was built into the product: the dashboard compared customers who got P
 
 ## From wireframe to profitable personalization product
 
-The widget setup is from November 2014, the homepage wireframe from February 2015 and the dashboard mockup from February 2016. By July 2016 the dashboard was live with real shops.
+We didn't employ a designer back then. It was all me inside a wireframing tool and then later on developed straight from the wireframes.
 
-On the live dashboard:
+![Widget setup, homepage wireframe and dashboard mockup, 2014 to 2016](perpetto-12.jpg)
+
+<!-- row -->
+
+**The live dashboard:** The control group comparison in the wireframe above, now live with real data.
 
 1. All customers who got Perpetto (90%), next to a control group (10%).
 2. The difference: 16.65% bought again against 9.16%, and 148 days passed between orders against 193.
 3. Added value: $4.84 extra per customer x 2,402 customers = $11,625.
 
-![Widget setup, homepage wireframe and dashboard mockup, 2014 to 2016](perpetto-12.jpg)
 ![The live dashboard in July 2016, comparing customers with a control group](perpetto-13.jpg)
