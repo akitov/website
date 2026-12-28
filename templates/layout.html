@@ -31,6 +31,31 @@
         function arrived(e) { if (e.target.tagName === 'IMG') e.target.classList.add('is-in'); }
         document.addEventListener('load', arrived, true);
         document.addEventListener('error', arrived, true);
+
+        /* Scroll reveal (PAGE FADE-IN in styles.css): the stylesheet holds
+         * each group's animation paused until the group is marked .is-seen,
+         * once a quarter of it, or a quarter of a window of it, is inside the
+         * window. The watched area runs on far above the window, so a group
+         * above it counts as arrived (after a jump or Back). Every paused
+         * element is watched, so the list of groups lives only in the
+         * stylesheet. */
+        if (!('IntersectionObserver' in window)) return;
+        html.classList.add('ak-reveal');
+        var steps = [];
+        for (var i = 0; i <= 25; i++) steps.push(i / 100);
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.intersectionRatio >= .25 || e.intersectionRect.height >= innerHeight / 4) {
+              e.target.classList.add('is-seen');
+              io.unobserve(e.target);
+            }
+          });
+        }, { threshold: steps, rootMargin: '1000000px 0px 0px 0px' });
+        addEventListener('DOMContentLoaded', function () {
+          document.querySelectorAll('body *').forEach(function (el) {
+            if (getComputedStyle(el).animationPlayState.indexOf('paused') > -1) io.observe(el);
+          });
+        });
       })();
     </script>
     <!-- The browser fetches the HTML of a same-site link when the pointer rests on it or presses it. -->

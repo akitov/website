@@ -248,21 +248,18 @@ a { color: inherit; }
   .ak-post-part > :not(ol, ul), .ak-post-part > :is(ol, ul) > li,
   .ak-project-main > img, .ak-project-body > *, .ak-project-caption,
   :is(.ak-project-gallery, .ak-project-images) > :is(img, video) {
-    /* A group below the window waits, hidden, and its animation starts when
-     * a quarter of it is inside the window (for a group taller than the window:
-     * a quarter of a window of it). The range runs on far past the top of the window,
-     * so a group at or above the window counts as arrived (after a jump or
-     * Back). A browser without scroll triggers ignores these two lines and
-     * starts every animation when the page loads. One trigger per animation:
-     * Chrome doesn't repeat the list, so the text's second animation (the
-     * rise) would otherwise run at load and be over before it is seen. */
-    timeline-trigger: --in-view view() entry 25% exit 1000000%;
-    animation-trigger: --in-view play-once, --in-view play-once;
     /* A group stays hidden until its pictures have arrived (the script in
      * the page's head marks them), so a picture never pops in after its
      * group has landed. It waits 3s at most, in case a picture never comes
      * or scripts are off. A picture on its own waits for itself. */
     &:has(img:not(.is-in)), &:is(img:not(.is-in)) { animation: ak-wait 3s backwards; }
+    /* A group below the window waits, hidden and paused, until the script in
+     * the page's head marks it .is-seen: when a quarter of it (for a tall
+     * group: a quarter of a window of it) is inside the window, or it is
+     * above the window. The script watches every element this rule pauses.
+     * Without the script (.ak-reveal missing) everything plays at load.
+     * After the rule above, whose animation shorthand would reset the pause. */
+    :root.ak-reveal &:not(.is-seen) { animation-play-state: paused; }
   }
 }
 @keyframes ak-fade-in { from { opacity: 0; } }
@@ -1386,7 +1383,10 @@ a { color: inherit; }
    * follows the text in the HTML, can stand between the details and the link.
    * The sidebar has no box left to fade in; its parts take over its fade. */
   .ak-project-main, .ak-project-side { display: contents; }
-  .ak-project-side > * { animation: inherit; timeline-trigger: inherit; animation-trigger: inherit; }
+  /* They wait for the window on their own (scroll reveal, PAGE FADE-IN):
+   * a box-less sidebar is never seen, so its pause isn't inherited. */
+  .ak-project-side > * { animation: inherit; animation-play-state: running; }
+  :root.ak-reveal .ak-project-side > :not(.is-seen) { animation-play-state: paused; }
   .ak-project-disclaimer { order: 1; margin-top: calc(.5 * var(--fs-side)); }
   .ak-project-side .ak-project-link { order: 2; }
   .ak-project-body { margin-bottom: var(--pj-text-logo, 0px); }
