@@ -13,7 +13,7 @@ like blog posts (one `.md` file with any name, images next to it, optional
 title: Project name
 subtitle: One-line description shown under the title
 client: Client or company name             # sidebar
-position: Co-Founder                       # sidebar
+position: Co-Founder                       # sidebar; " | " starts a new line
 achievements: Free-form text               # sidebar
 updated: 03.2011 - present                 # sidebar, any text
 images: [cover-grid.jpg, extra-1.png]      # first = home page tile and link previews, rest = gallery
@@ -32,3 +32,36 @@ one:
 ```
 sips --resampleWidth 2096 -s format jpeg -s formatOptions 80 cover.jpg --out cover-grid.jpg
 ```
+
+## Disclaimer
+
+A line like this in the text, in its own paragraph or at the end of one:
+
+```
+<em><strong>Disclaimer:</strong> The text, which can have [links](https://example.com).</em>
+```
+
+It looks like the sidebar's details (Position, Date): under the text on wide
+screens, after the date on phones. One per project.
+
+## Video in the gallery
+
+Under `<!-- gallery -->`, an `.mp4` works like a picture:
+
+```
+![What the video shows](demo.mp4)
+```
+
+It plays muted, in a loop, while at least a quarter of it is on screen, and
+pauses when less is. There are no controls: a click, a tap, Space or Enter
+pauses it, and it then stays paused until the next one. Put its poster next to
+it, a JPEG with the same name (`demo.jpg`) and the same proportions as the
+video; the build stops if the poster is missing. Visitors who ask for reduced
+motion see the poster until they click it. The text in the brackets is read
+out by screen readers. Keep the file small (1-2 MB): it starts loading when it
+comes on screen.
+
+## Numbered markers in the gallery
+
+A numbered list (`1.` `2.` `3.`) in a gallery caption gets blue circles, like
+the markers drawn in the screenshots. Use it to explain those markers.

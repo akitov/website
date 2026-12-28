@@ -16,6 +16,7 @@
  *   pages/404.html         →  /404.html
  *   redirects.txt          →  old URL → new URL
  *   + home = work (/), notes = all posts (/blog/), feed.xml, sitemap.xml
+ *   + for AI assistants: llms.txt, llms-full.txt, robots.txt
  */
 
 import { promises as fs, readFileSync } from 'node:fs';
@@ -27,7 +28,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT = path.join(ROOT, '_site');
 const SITE_URL = (process.env.SITE_URL || 'https://alexkitov.com').replace(/\/+$/, '');
 const SITE_NAME = 'Alexander Kitov';
-const SITE_DESCRIPTION = 'Alexander Kitov — Product Manager and Entrepreneur. Notes on product, life, and people.';
+// The current role: About's Experience list, the page descriptions of Home and
+// About, the text files and the structured data read it from here.
+// In pages/*.html write {{job_title}}, {{company}} and {{company_url}}.
+const ROLE = { title: 'VP of Product', company: 'Telerik Academy', url: 'https://www.telerikacademy.com/' };
+const PLACE = { city: 'Sofia', country: 'Bulgaria' };
+// About's Experience list has to name each of these, or the build stops.
+const EMPLOYERS = [ROLE.company, 'ZenGo', 'Paysafe', 'Perpetto', 'betahaus', 'artundweise'];
+const HOME_DESCRIPTION = `${SITE_NAME} is a product leader in ${PLACE.city}, ${PLACE.country}, and ${ROLE.title} at ${ROLE.company}. He builds new products in crypto, AI and e-commerce.`;
+const ABOUT_DESCRIPTION = `${SITE_NAME} is ${ROLE.title} at ${ROLE.company} in ${PLACE.city}, ${PLACE.country}. Before that: ZenGo, Paysafe, Perpetto and betahaus Sofia.`;
 
 // Copied into _site/ as they are.
 const STATIC = ['styles.css', 'js', 'assets', 'favicon.ico'];
@@ -224,6 +233,11 @@ function postDescription(p) {
   return p.subtitle;
 }
 
+/* `author:` is the person a post quotes, so the page says "Quote from ..."
+ * or "Lesson from ...", from the post's type, and the name doesn't read as
+ * the post's byline. */
+const authorLabel = (p) => `${(TYPE_LABELS[p.fm.type] || 'A Note').replace(/^An? /, '')} from ${p.fm.author}`;
+
 /* `quote:` may mark its emphasised part with *stars*: shown semibold on the
  * post page, stripped in plain-text places (meta description, feed). */
 const quoteHtml = (q) => esc(q).replace(/\*([^*]+)\*/g, '<em>$1</em>');
@@ -371,7 +385,7 @@ function page({ url, title, description, image, nav, main, scripts = '', stylesh
     .map((l) => `    ${l}`)
     .join('\n');
   const values = {
-    title: esc(title === SITE_NAME ? title : `${title} — ${SITE_NAME}`),
+    title: esc(title.includes(SITE_NAME) ? title : `${title} — ${SITE_NAME}`),
     meta,
     // A post's own style.css loads after styles.css, so it can override anything.
     styles: stylesheet ? `    <link rel="stylesheet" href="${esc(stylesheet)}" />` : '',
@@ -400,6 +414,16 @@ function page({ url, title, description, image, nav, main, scripts = '', stylesh
   return LAYOUT.replace(/\{\{(\w+)\}\}/g, (_, k) => values[k] ?? '');
 }
 
+/* Structured data for search engines. PERSON is who the site is about: the
+ * subject of About and the author of every project and note. build() fills it
+ * in, because its sameAs links are read from pages/about.html. */
+let PERSON = null;
+function structuredData(data, where) {
+  const json = JSON.stringify({ '@context': 'https://schema.org', ...data });
+  assertNoContact(json, `the structured data of ${where}`);
+  return `<script type="application/ld+json">${json.replace(/</g, '\\u003c')}</script>`;
+}
+
 // ================================================================ blog
 
 function postCard(p) {
@@ -416,7 +440,7 @@ function postCard(p) {
           <div class="ak-quote-text"><a href="${postUrl(p)}" style="color:inherit;text-decoration:none">${quoteHtml(p.fm.quote)}</a></div>
           <div class="ak-quote-author">
             <span class="ak-feather">${icon('feather-fill')}</span>
-            <span>${esc(p.fm.author)}${p.fm.source ? `, <a href="${esc(p.fm.source)}">Source</a>` : ''}</span>
+            <span>${p.fm.author ? esc(authorLabel(p)) : ''}${p.fm.source ? `, <a href="${esc(p.fm.source)}">Source</a>` : ''}</span>
           </div>
         </div>
       </article>`;
@@ -430,6 +454,9 @@ function postCard(p) {
         <a class="ak-arrow-link" href="${postUrl(p)}">Read More...</a>
       </article>`;
 }
+
+const listingDescription = (category) =>
+  category ? `Posts about ${category} by ${SITE_NAME}.` : `Notes on product, life, and people by ${SITE_NAME}.`;
 
 /* Notes (all posts, /blog/) and each category page share this listing. */
 function listingPage({ posts, allPosts, categories, activeCategory }) {
@@ -451,7 +478,7 @@ function listingPage({ posts, allPosts, categories, activeCategory }) {
   return page({
     url: activeCategory ? categoryUrl(activeCategory) : '/blog/',
     title: activeCategory || 'Notebook',
-    description: activeCategory ? `Posts about ${activeCategory} by ${SITE_NAME}.` : `Notes on product, life, and people by ${SITE_NAME}.`,
+    description: listingDescription(activeCategory),
     nav: 'notes',
     main,
     scripts: [
@@ -508,7 +535,7 @@ function postPage(p, prev, next, categories) {
   const head = isQuote
     ? hero(
       `<span class="ak-qm ak-qm-open">“</span>${quoteHtml(p.fm.quote)}<span class="ak-qm ak-qm-close">”</span>`,
-      p.fm.author ? `<span class="ak-feather">${icon('feather-fill')}</span> ${esc(p.fm.author)}` : '',
+      p.fm.author ? `<span class="ak-feather">${icon('feather-fill')}</span> ${esc(authorLabel(p))}` : '',
       { quote: true })
     : hero(esc(title), p.subtitle ? esc(p.subtitle) : '');
   const body = isQuote
@@ -520,7 +547,7 @@ function postPage(p, prev, next, categories) {
   const typeWord = (TYPE_LABELS[type] || 'A Note').replace(/^An?/, (m) => m.toLowerCase());
   const side = {
     author: !isQuote && p.fm.author
-      ? `<div class="ak-side-author"><span class="ak-feather">${icon('feather-fill')}</span> ${esc(p.fm.author)}</div>` : '',
+      ? `<div class="ak-side-author"><span class="ak-feather">${icon('feather-fill')}</span> ${esc(authorLabel(p))}</div>` : '',
     link: p.fm.source
       ? `<div class="ak-side-link"><a href="${esc(p.fm.source)}" target="_blank" rel="noopener">Read more here</a></div>` : '',
     type: `<div class="ak-side-type">${esc(typeWord)} in <a class="ak-side-chip" href="${categoryUrl(p.category)}">${esc(p.category)}</a></div>`,
@@ -563,14 +590,14 @@ function postPage(p, prev, next, categories) {
       </div>
     </main>`;
 
+  // A quoted person is not the author of the note.
   const ld = {
-    '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: title,
     description: postDescription(p) || undefined,
     datePublished: isoDate(p.date) || undefined,
     image: p.images[0] ? absUrl(p.images[0]) : undefined,
-    author: { '@type': 'Person', name: SITE_NAME, url: SITE_URL + '/about/' },
+    author: PERSON,
     mainEntityOfPage: absUrl(postUrl(p)),
   };
   return page({
@@ -585,7 +612,7 @@ function postPage(p, prev, next, categories) {
     extraMeta: [
       `<meta property="og:type" content="article" />`,
       p.date && `<meta property="article:published_time" content="${isoDate(p.date)}" />`,
-      `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
+      structuredData(ld, postUrl(p)),
     ],
   });
 }
@@ -621,7 +648,7 @@ function workPage(projects) {
   return page({
     url: '/',
     title: SITE_NAME,
-    description: SITE_DESCRIPTION,
+    description: HOME_DESCRIPTION,
     nav: 'work',
     main,
     scripts: [
@@ -632,12 +659,27 @@ function workPage(projects) {
   });
 }
 
+/* `![alt](name.mp4)` in a gallery: a muted, looping video without
+ * controls, with name.jpg beside it as its poster. js/video.js plays it while
+ * it is on screen and pauses it on a click; until then the video isn't
+ * loaded and the poster shows. The poster's pixel size reserves the box, so
+ * it has to have the video's proportions. Any other line returns ''. */
+function galleryVideo(line, p) {
+  const [, alt, src] = line.match(/^\s*!\[([^\]]*)\]\(([^)\s]+\.mp4)\)\s*$/) || [];
+  if (!src) return '';
+  const poster = src.replace(/\.mp4$/, '.jpg');
+  let size;
+  try { size = jpegSize(readFileSync(path.join(p.folder, poster))); } catch { /* no such file: reported below */ }
+  if (!size) throw new Error(`${p.source}: the video ${src} needs a poster picture. Put a JPEG named ${poster} next to it.`);
+  return `<video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback poster="${esc(poster)}" width="${size.w}" height="${size.h}" aria-label="${esc(alt)}"><source src="${esc(src)}" type="video/mp4" /></video>`;
+}
+
 /* Captioned gallery under a project's body and sidebar, as on the original
  * project pages: everything after a `<!-- gallery -->` line in the .md file.
  * Each `## Caption` starts a row: the heading and its text on the left, the
  * images (`![alt](file.jpg)` lines) after it on the right, one under the
- * other. */
-function projectGallery(md) {
+ * other. A line with an .mp4 becomes a video. */
+function projectGallery(md, p) {
   return `
       <section class="ak-project-rows">${md
     .split(/^(?=## )/m)
@@ -646,7 +688,7 @@ function projectGallery(md) {
       const lines = chunk.split('\n');
       const isImg = (l) => /^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(l);
       const caption = opticalEdges(marked.parse(lines.filter((l) => !isImg(l)).join('\n')), null);
-      const images = lines.filter(isImg).map((l) => marked.parseInline(l.trim())).join('');
+      const images = lines.filter(isImg).map((l) => galleryVideo(l, p) || marked.parseInline(l.trim())).join('');
       return `
         <div class="ak-project-row">
           <div class="ak-project-caption">${caption}</div>
@@ -657,13 +699,41 @@ function projectGallery(md) {
       </section>`;
 }
 
+/* Gives a project's section headings ids, made from their text, so a section
+ * can be linked to. A second heading with the same text gets "-2". */
+function headingIds() {
+  const used = new Map();
+  return (html) => html.replace(/<(h[2-6])((?:\s[^>]*)?)>([\s\S]*?)<\/\1>/g, (_, tag, attrs, inner) => {
+    const id = slugify(decode(inner.replace(/<[^>]*>/g, ''))) || 'section';
+    const n = (used.get(id) || 0) + 1;
+    used.set(id, n);
+    return `<${tag} id="${id}${n > 1 ? `-${n}` : ''}"${attrs}>${inner}</${tag}>`;
+  });
+}
+
+// "01.2022 - 02.2023": each month in a <time>, the rest as it is.
+const dateHtml = (s) => esc(s).replace(/(?<![\d.])(\d{2})\.(\d{4})(?!\d)/g, '<time datetime="$2-$1">$&</time>');
+
+/* The Disclaimer in a project's text, `<em><strong>Disclaimer:</strong>
+ * …</em>` in its own paragraph or at the end of one, becomes an item like
+ * the sidebar's details. Returns the text without it, and the item. */
+const DISCLAIMER = /\s*<em><strong>(Disclaimer:)<\/strong>\s*([\s\S]*?)<\/em>/;
+function splitDisclaimer(html) {
+  let item = '';
+  const text = html.replace(DISCLAIMER, (_, label, inner) => {
+    item = `<dl class="ak-project-details ak-project-disclaimer"><dt>${label}</dt><dd>${inner}</dd></dl>`;
+    return '';
+  });
+  return [item ? text.replace(/<p>\s*<\/p>\s*/, '') : html, item];
+}
+
 function projectPage(p, prev, next) {
   const fm = p.fm;
   const dl = [
     fm.client && `<dt>Client:</dt><dd>${esc(fm.client)}</dd>`,
-    fm.position && `<dt>Position:</dt><dd>${esc(fm.position)}</dd>`,
+    fm.position && `<dt>Position:</dt><dd>${String(fm.position).split(' | ').map(esc).join('<br>')}</dd>`,
     fm.achievements && `<dt>Achievements:</dt><dd>${esc(fm.achievements)}</dd>`,
-    p.date && `<dt>Date:</dt><dd>${esc(p.date)}</dd>`,
+    p.date && `<dt>Date:</dt><dd>${dateHtml(p.date)}</dd>`,
   ].filter(Boolean).join('');
   const title = p.title || p.slug;
   const own = (src) => (isRelative(src) ? projectUrl(p) + src.replace(/^\.\//, '') : src);
@@ -672,27 +742,40 @@ function projectPage(p, prev, next) {
   // sidebar's italic title.
   const cover = fm.cover ? own(fm.cover) : '';
   const [bodyMd, galleryMd] = p.body.split(/^<!--\s*gallery\s*-->\s*$/m);
+  const [bodyHtml, disclaimer] = splitDisclaimer(marked.parse(bodyMd));
   const heroHtml = hero(esc(title), p.subtitle ? esc(p.subtitle) : '');
+  const withIds = headingIds();
+  const textHtml = withIds(opticalEdges(bodyHtml, 'first-of-type'));
+  const galleryHtml = galleryMd ? withIds(projectGallery(galleryMd, p)) : '';
   const main = `${prevNext(prev, next, projectUrl, (item) => esc(item.title || item.slug))}    <main class="ak-project-page">
-      <div class="ak-project-inner${cover ? ' is-head' : ''}">
+      <${cover ? 'div' : 'article'} class="ak-project-inner${cover ? ' is-head' : ''}">
       ${heroHtml}${cover ? `
       </div>
       <div class="ak-project-cover">${img(cover, title)}</div>
-      <div class="ak-project-inner">` : ''}
+      <article class="ak-project-inner">` : ''}
       <div class="ak-project-body-wrap">
         <div class="ak-project-main">
           ${p.images[0] && !cover ? img(p.images[0], title) : ''}
-          <div class="ak-project-body">${opticalEdges(marked.parse(bodyMd), 'first-of-type')}</div>
+          <div class="ak-project-body">${textHtml}</div>${disclaimer && `
+          ${disclaimer}`}
           ${p.images.length > 1 ? `<div class="ak-project-gallery">${p.images.slice(1).map((s) => img(s, title)).join('')}</div>` : ''}
         </div>
         <aside class="ak-project-side">
           ${fm.logo ? `<img class="ak-project-logo" src="${esc(own(fm.logo))}" alt="${esc(title)}" />` : `<h3>${esc(title.toLowerCase())}</h3>`}
-          <dl>${dl}</dl>
+          <dl class="ak-project-details">${dl}</dl>
           ${fm.link ? `<a class="ak-project-link" href="${esc(fm.link)}" target="_blank" rel="noopener">View Project</a>` : ''}
         </aside>
-      </div>${galleryMd ? projectGallery(galleryMd) : ''}
-      </div>
+      </div>${galleryHtml}
+      </article>
     </main>`;
+  const ld = {
+    '@type': 'Article',
+    headline: title,
+    description: p.subtitle || undefined,
+    image: p.images[0] ? absUrl(p.images[0]) : undefined,
+    author: PERSON,
+    mainEntityOfPage: absUrl(projectUrl(p)),
+  };
   return page({
     url: projectUrl(p),
     title,
@@ -701,7 +784,11 @@ function projectPage(p, prev, next) {
     nav: 'work',
     main,
     stylesheet: p.stylesheet,
-    scripts: prefetchList([prev && projectUrl(prev), next && projectUrl(next)]),
+    scripts: [
+      galleryHtml.includes('<video') && '    <script type="module" src="/js/video.js"></script>',
+      prefetchList([prev && projectUrl(prev), next && projectUrl(next)]),
+    ].filter(Boolean).join('\n'),
+    extraMeta: [structuredData(ld, projectUrl(p))],
   });
 }
 
@@ -709,7 +796,10 @@ function projectPage(p, prev, next) {
 
 async function readFragment(name) {
   const html = await fs.readFile(path.join(ROOT, 'pages', name), 'utf8');
-  return withIcons(html.replace(/^\s*<!--[\s\S]*?-->\s*\n/, '').replace(/\s+$/, ''));
+  return withIcons(html.replace(/^\s*<!--[\s\S]*?-->\s*\n/, '').replace(/\s+$/, ''))
+    .replaceAll('{{job_title}}', esc(ROLE.title))
+    .replaceAll('{{company}}', esc(ROLE.company))
+    .replaceAll('{{company_url}}', esc(ROLE.url));
 }
 
 function redirectPage(to) {
@@ -791,6 +881,194 @@ ${body}
 `;
 }
 
+// ================================================================ text version for AI assistants
+
+/* /llms-full.txt (the whole site as one Markdown file) and /llms.txt (its
+ * index, in the llmstxt.org format), written from the same Markdown,
+ * pages/about.html and ROLE as the pages. */
+
+// pages/about.html, taken apart: the LinkedIn and X links (rel="me"), the
+// Experience list, and the rest as Markdown.
+function readAbout(html) {
+  const links = [...html.matchAll(/<a\b[^>]*\bhref="(https?:[^"]+)"[^>]*\brel="me\b[^>]*>([\s\S]*?)<\/a>/g)]
+    .map(([, url, label]) => ({ url: decode(url), name: htmlToMd(label) }));
+  const [experience = ''] = html.match(/<section class="[^"]*\bak-exp\b[\s\S]*?<\/section>/) || [];
+  const jobs = [...experience.matchAll(/<h3>([\s\S]*?)<\/h3>\s*<p class="when">([\s\S]*?)<\/p>\s*<p>([\s\S]*?)<\/p>/g)]
+    .map(([, title, when, result]) => ({ title: htmlToMd(title), when: htmlToMd(when), result: htmlToMd(result) }));
+  const rest = html
+    .replace(experience, '')
+    .replace(/<h1\b[\s\S]*?<\/h1>/, '')
+    .replace(/<div class="ak-about-social">[\s\S]*?<\/div>/, '')
+    // An endorsement: its count goes behind the skill's name.
+    .replace(/<div class="ak-endorse-circle"[\s\S]*?class="num">(\d+)<[\s\S]*?<\/div>\s*<div>\s*<h3>([\s\S]*?)<\/h3>/g, '<div><h3>$2 ($1 endorsements)</h3>')
+    .replace(/<div class="lbl">([\s\S]*?)<\/div>/g, '<li>$1</li>');
+  return { links, jobs, text: htmlToMd(rest) };
+}
+
+// The HTML of pages/about.html as Markdown. Its <h2>s become ###, under the
+// text file's own "## About".
+function htmlToMd(html) {
+  return decode(html
+    .replace(/<span class="ak-icon ak-icon-linkedin-logo[^>]*>[^<]*<\/span>(?=\s*:)/g, '(LinkedIn)')
+    .replace(/<span class="ak-icon[^>]*>[^<]*<\/span>/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/<a\b[^>]*\bhref="([^"]*)"[^>]*>(.*?)<\/a>/g, (_, href, text) => `[${text.trim()}](${absUrl(href)})`)
+    .replace(/<strong>(.*?)<\/strong>/g, '**$1**')
+    .replace(/<em>(.*?)<\/em>/g, '*$1*')
+    .replace(/<h([2-5])[^>]*>\s*(.*?)\s*<\/h\1>/g, (_, n, text) => `\n\n${'#'.repeat(Number(n) + 1)} ${text}\n\n`)
+    .replace(/<li>\s*(.*?)\s*<\/li>/g, '\n- $1\n')
+    .replace(/<br\s*\/?>\s*/g, '\n')
+    .replace(/<\/p>/g, '\n\n')
+    .replace(/<[^>]*>/g, ''))
+    .split('\n').map((l) => l.trim()).join('\n')
+    .replace(/\n{2,}(?=- )/g, '\n').replace(/(^#.*)\n(?=- )/gm, '$1\n\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/* A post's or project's Markdown for the text file: its headings start at
+ * `level`, links and pictures carry their full address, a video is a link. */
+function textMd(md, url, level) {
+  const full = (src) => (isRelative(src) && !src.startsWith('#') ? SITE_URL + url + src.replace(/^\.\//, '') : absUrl(src));
+  const parts = md.replace(/<!--[\s\S]*?-->/g, '').split(/(^```[\s\S]*?^```)/m); // odd entries: code blocks
+  const depths = parts.filter((_, i) => i % 2 === 0).flatMap((t) => [...t.matchAll(/^(#{1,6}) /gm)].map((m) => m[1].length));
+  const shift = level - Math.min(...depths);
+  return parts
+    .map((t, i) => (i % 2 ? t : t
+      .replace(/^(#{1,6}) /gm, (_, h) => `${'#'.repeat(Math.min(6, h.length + shift))} `)
+      .replace(/!\[([^\]]*)\]\(([^)\s]+\.mp4)\)/g, '[Video: $1]($2)')
+      .replace(/\]\(([^)\s]+)/g, (_, src) => `](${full(src)}`)))
+    .join('')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+const fields = (list) => list.filter(([, value]) => value).map(([name, value]) => `- ${name}: ${value}`).join('\n');
+const blocks = (...list) => list.filter(Boolean).join('\n\n');
+
+function projectText(p) {
+  const [, , disclaimer] = p.body.match(DISCLAIMER) || [];
+  const url = projectUrl(p);
+  return blocks(
+    `### ${p.title || p.slug}`,
+    p.subtitle,
+    fields([
+      ['Page', absUrl(url)],
+      ['Client', p.fm.client],
+      ['Position', p.fm.position && String(p.fm.position).split(' | ').join('; ')],
+      ['Achievements', p.fm.achievements],
+      ['Date', p.date],
+      ['Project link', p.fm.link],
+      ['Disclaimer', disclaimer && textMd(disclaimer, url, 4)],
+    ]),
+    textMd(p.body.replace(DISCLAIMER, ''), url, 4)
+  );
+}
+
+function noteText(p) {
+  const isQuote = p.fm.type === 'quote';
+  return blocks(
+    `### ${postTitle(p)}`,
+    isQuote ? `> “${quotePlain(p.fm.quote)}”` : p.subtitle,
+    p.fm.author && authorLabel(p),
+    fields([
+      ['Page', absUrl(postUrl(p))],
+      ['Type', `${TYPE_LABELS[p.fm.type] || 'A Note'} in [${p.category}](${absUrl(categoryUrl(p.category))})`],
+      ['Date', isoDate(p.date) || p.date],
+      ['Source', p.fm.source],
+      ['Location', p.fm.location],
+    ]),
+    textMd(p.body, postUrl(p), 4)
+  );
+}
+
+function llmsFullTxt({ about, projects, posts }) {
+  return `${blocks(
+    `# ${SITE_NAME}`,
+    `> ${HOME_DESCRIPTION}`,
+    fields([
+      ['Name', SITE_NAME],
+      ['Current role', `${ROLE.title} at [${ROLE.company}](${ROLE.url})`],
+      ['City', `${PLACE.city}, ${PLACE.country}`],
+      ...about.links.map((l) => [l.name, l.url]),
+    ]),
+    '## Experience',
+    about.jobs.map((j) => `- **${j.title}** (${j.when}): ${j.result}`).join('\n'),
+    '## About',
+    fields([['Page', absUrl('/about/')]]),
+    about.text,
+    '## Projects',
+    fields([['Page', absUrl('/')]]),
+    ...projects.map(projectText),
+    '## Notes',
+    fields([['Page', absUrl('/blog/')]]),
+    ...posts.map(noteText)
+  )}\n`;
+}
+
+function llmsTxt({ projects, posts, categories }) {
+  const list = (items) => items.map(([name, url, about]) => `- [${name}](${absUrl(url)})${about ? `: ${about}` : ''}`).join('\n');
+  const noteAbout = (p) => [
+    p.fm.type === 'quote' ? `“${quotePlain(p.fm.quote)}”` : p.subtitle,
+    p.fm.author && `(${authorLabel(p)})`,
+  ].filter(Boolean).join(' ');
+  return `${blocks(
+    `# ${SITE_NAME}`,
+    `> ${HOME_DESCRIPTION}`,
+    '## Full text',
+    list([['The whole site as one Markdown file', '/llms-full.txt']]),
+    '## Pages',
+    list([
+      ['Projects', '/', 'The home page, with all projects.'],
+      ['About', '/about/', ABOUT_DESCRIPTION],
+      ['Notes', '/blog/', listingDescription()],
+      ...categories.map((c) => [`Notes: ${c.name}`, categoryUrl(c.name), listingDescription(c.name)]),
+    ]),
+    '## Projects',
+    list(projects.map((p) => [p.title || p.slug, projectUrl(p), p.subtitle])),
+    '## Notes',
+    list(posts.map((p) => [postTitle(p), postUrl(p), noteAbout(p)]))
+  )}\n`;
+}
+
+const robotsTxt = () => `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+
+// No email address and no phone number in the text files and structured data.
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
+const PHONE = /(?<![\w./-])(?:\+|00|\(0|0)[1-9](?:[\s()/.-]{0,2}\d){7,13}(?![\w])/;
+function assertNoContact(text, where) {
+  const [found] = text.match(EMAIL) || text.match(PHONE) || [];
+  if (found) throw new Error(`There is ${EMAIL.test(found) ? 'an email address' : 'a phone number'} in ${where}: "${found}". Remove it from the text it comes from.`);
+}
+
+/* Stops the build when an assistant would miss something: About without the
+ * name, role, city or an employer, or a published page that isn't in a text
+ * file. aboutHtml is the finished page, `urls` every page in the sitemap. */
+function checkAgentVersion({ aboutHtml, urls, categoryUrls, files }) {
+  const [main = ''] = aboutHtml.match(/<main[\s\S]*<\/main>/) || [];
+  const { jobs } = readAbout(main);
+  const current = jobs[0] || { title: '', when: '' };
+  const missing = [
+    !htmlToMd(main.replace(/h1\b/g, 'h2')).includes(SITE_NAME) && `the name "${SITE_NAME}"`,
+    !current.title.includes(ROLE.title) && `the current role "${ROLE.title}" as the first entry under Experience`,
+    !current.when.includes(`${PLACE.city}, ${PLACE.country}`) && `the city "${PLACE.city}, ${PLACE.country}" in the first entry under Experience`,
+    ...EMPLOYERS.map((name) => !jobs.some((j) => j.title.includes(name)) && `the employer "${name}" under Experience`),
+  ].filter(Boolean);
+  if (missing.length) throw new Error(`The About page (pages/about.html) is missing ${missing.join(', ')}.`);
+  // llms.txt links every page. In llms-full.txt each page has its own entry
+  // with a "Page:" line (a link elsewhere in the text doesn't count), except
+  // the categories, which the notes link to.
+  const entry = {
+    'llms.txt': (u) => `](${absUrl(u)})`,
+    'llms-full.txt': (u) => (categoryUrls.includes(u) ? `](${absUrl(u)})` : `- Page: ${absUrl(u)}\n`),
+  };
+  for (const [name, text] of Object.entries(files)) {
+    const lost = urls.filter((u) => !text.includes(entry[name](u)));
+    if (lost.length) throw new Error(`${name} doesn't list these published pages: ${lost.join(', ')}.`);
+    assertNoContact(text, name);
+  }
+}
+
 // ================================================================ build
 
 export async function build() {
@@ -808,6 +1086,20 @@ export async function build() {
     c.posts.push(p);
   }
   categories.sort((a, b) => a.name.localeCompare(b.name));
+
+  const aboutMain = await readFragment('about.html');
+  const about = readAbout(aboutMain);
+  PERSON = {
+    '@type': 'Person',
+    '@id': `${SITE_URL}/about/#person`,
+    name: SITE_NAME,
+    url: absUrl('/about/'),
+    image: absUrl('/assets/profile.jpg'),
+    jobTitle: ROLE.title,
+    worksFor: { '@type': 'Organization', name: ROLE.company, url: ROLE.url },
+    address: { '@type': 'PostalAddress', addressLocality: PLACE.city, addressCountry: PLACE.country },
+    sameAs: about.links.map((l) => l.url),
+  };
 
   // Every page, keyed by its URL. Clashes are errors, not silent overwrites.
   const pages = new Map();
@@ -833,16 +1125,42 @@ export async function build() {
 
   add('/about/', page({
     url: '/about/',
-    title: 'About',
-    description: 'Alexander Kitov — Product Manager and Entrepreneur.',
+    title: `About ${SITE_NAME}`,
+    description: ABOUT_DESCRIPTION,
     image: '/assets/profile.jpg',
     nav: 'about',
-    main: await readFragment('about.html'),
+    main: aboutMain,
+    // https://developers.google.com/search/docs/appearance/structured-data/profile-page
+    extraMeta: [structuredData({
+      '@type': 'ProfilePage',
+      url: absUrl('/about/'),
+      mainEntity: { ...PERSON, description: HOME_DESCRIPTION },
+    }, '/about/')],
   }), 'pages/about.html');
 
   for (const r of await readRedirects()) {
     add(r.from === '/' ? '/' : `${r.from}/`, redirectPage(r.to), `redirects.txt (${r.from})`);
   }
+
+  // What the sitemap and the text files have to list.
+  const published = [
+    { loc: '/' },
+    { loc: '/blog/' },
+    { loc: '/about/' },
+    ...categories.map((c) => ({ loc: categoryUrl(c.name), lastmod: isoDate(c.posts[0].date) })),
+    ...posts.map((p) => ({ loc: postUrl(p), lastmod: isoDate(p.date) })),
+    ...projects.map((p) => ({ loc: projectUrl(p) })),
+  ];
+  const textFiles = {
+    'llms.txt': llmsTxt({ projects, posts, categories }),
+    'llms-full.txt': llmsFullTxt({ about, projects, posts }),
+  };
+  checkAgentVersion({
+    aboutHtml: pages.get('/about/').html,
+    urls: published.map((u) => u.loc),
+    categoryUrls: categories.map((c) => categoryUrl(c.name)),
+    files: textFiles,
+  });
 
   // ---- write _site/
   await fs.rm(OUT, { recursive: true, force: true });
@@ -872,14 +1190,9 @@ export async function build() {
     noindex: true,
   }));
   await fs.writeFile(path.join(OUT, 'feed.xml'), feedXml(posts));
-  await fs.writeFile(path.join(OUT, 'sitemap.xml'), sitemapXml([
-    { loc: '/' },
-    { loc: '/blog/' },
-    { loc: '/about/' },
-    ...categories.map((c) => ({ loc: categoryUrl(c.name), lastmod: isoDate(c.posts[0].date) })),
-    ...posts.map((p) => ({ loc: postUrl(p), lastmod: isoDate(p.date) })),
-    ...projects.map((p) => ({ loc: projectUrl(p) })),
-  ]));
+  await fs.writeFile(path.join(OUT, 'sitemap.xml'), sitemapXml(published));
+  await fs.writeFile(path.join(OUT, 'robots.txt'), robotsTxt());
+  for (const [name, text] of Object.entries(textFiles)) await fs.writeFile(path.join(OUT, name), text);
 
   return { posts: posts.length, categories: categories.length, projects: projects.length };
 }

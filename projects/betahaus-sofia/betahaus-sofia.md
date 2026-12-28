@@ -1,53 +1,53 @@
 ---
 title: betahaus | Sofia
-subtitle: Creating and establishing the first coworking space in Sofia.
+subtitle: Creating and establishing the first coworking space in Bulgaria.
 images: [beta-cover-grid.jpg]
 cover: beta-cover.jpg
 logo: logo.png
-position: Co-Founder
-achievements: Angel capital raised, TEDxBG Speaker, Empower 2011 Finalists, Forbes Startup of the year finalist 2012
-updated: 03.2011 - present
+position: Co-founder / CEO
+achievements: Profitable within six months, More than 150 members one year after launch, Angel capital raised, TEDxBG Speaker, Empower 2011 Finalists, Forbes Startup of the year finalist 2012
+updated: 02.2011 - 08.2013
 link: https://www.betahaus.bg
 order: 10
 ---
 
-betahaus is the first coworking space in Sofia, Bulgaria. We are creating a working environment for freelancers, entrepreneurs and startups and the physical epicenter for most of the city's entrepreneurial activities. Of course it is all about added value and product experience. There is no way otherwise for such a product in the real estate business to open up a completely new market and take off in six months, break even, hold hundreds of events and host such an array of companies.
+betahaus | Sofia became the first coworking space in Bulgaria. I was co-founder and CEO from 2011 to 2013. We created a working environment for freelancers, entrepreneurs and startups and the physical epicenter for most of the city's entrepreneurial activities. Of course it is all about added value and product experience. There is no way otherwise for such a product in the real estate business to open up a completely new market and take off in six months, break even, hold hundreds of events and host such an array of companies.
 
 <!-- gallery -->
 
 ## Workspace
 
-Everybody shares a nice, open working space with the right atmosphere for their creative minds.
+Everybody shared a nice, open working space with the right atmosphere for their creative minds.
 
-![Workspace](beta-00.jpg)
-![Workspace](beta-01.jpg)
+![The open coworking floor with white pillars, rows of desks, plants and people at work](beta-00.jpg)
+![Two men working at a shared desk, one of them on a laptop](beta-01.jpg)
 
 ## Before and after
 
 Photographic project by [Gergana Dzhevelieva](http://bg.linkedin.com/pub/gergana-dzhevelieva/88/866/b7)
 
-![Before and after](beta-02.jpg)
+![The workspace before and after: an empty concrete floor, then the same kind of space filled with desks and office chairs](beta-02.jpg)
 
 ## Innovation Space
 
-In the evening people get to enjoy curated events with like-minded people.
+In the evening people got to enjoy curated events with like-minded people.
 
-![Innovation Space](beta-03.jpg)
+![An audience at desks in a bright room at the end of a talk, with a thank-you slide on the screen](beta-03.jpg)
 
 ## Before and after
 
 Photographic project by [Gergana Dzhevelieva](http://bg.linkedin.com/pub/gergana-dzhevelieva/88/866/b7)
 
-![Before and after](beta-04.jpg)
+![The event room before and after: a bare hall with green walls, then rows of green chairs facing a screen](beta-04.jpg)
 
 ## Betacafé
 
-During the day our inhabitants use the cafe on the ground floor to mingle with the others, read, meet, discuss or just enjoy a nice coffee.
+During the day our inhabitants used the cafe on the ground floor to mingle with the others, read, meet, discuss or just enjoy a nice coffee.
 
-![Betacafé](beta-05.jpg)
+![People talking and working on laptops in a sunny cafe with a blue floor and green sofas](beta-05.jpg)
 
 ## Website redesign
 
 Redesign of the website for the global betahaus network.
 
-![Website redesign](beta-06.jpg)
+![The betahaus website on a desktop screen and on a phone](beta-06.jpg)

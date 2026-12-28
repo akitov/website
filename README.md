@@ -14,6 +14,7 @@ node scripts/build.mjs     # build the site into _site/ (the deploy does this)
 
 Frontmatter: [`blog/README.md`](blog/README.md), [`projects/README.md`](projects/README.md).
 How it works: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+**Current role:** change `ROLE` at the top of `scripts/build.mjs`; About's Experience list, the page descriptions of Home and About, the text version for AI assistants and the structured data read it from there.
 
 ## Look and feel
 
