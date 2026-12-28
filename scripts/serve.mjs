@@ -69,6 +69,17 @@ async function isFile(p) {
   }
 }
 
+// Safari plays a video only if the server can send parts of it. Reads
+// `Range: bytes=0-99`, `100-` or `-100` (the last 100); null = send it all,
+// start > end = nothing to send. Several ranges at once are not supported.
+function byteRange(header, size) {
+  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(header || '') || [];
+  if (!from && !to) return null;
+  if (!from) return { start: Number(to) ? Math.max(0, size - to) : size, end: size - 1 };
+  if (to && Number(to) < Number(from)) return null; // malformed: ignored
+  return { start: Number(from), end: to ? Math.min(to, size - 1) : size - 1 };
+}
+
 const server = http.createServer(async (req, res) => {
   const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   const ext = path.extname(urlPath);
@@ -99,11 +110,21 @@ const server = http.createServer(async (req, res) => {
     res.end((await isFile(notFound)) ? await fs.readFile(notFound) : `Not found: ${urlPath}`);
     return;
   }
-  res.writeHead(200, {
+  const body = await fs.readFile(file);
+  const headers = {
     'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
     'Cache-Control': 'no-store',
-  });
-  res.end(await fs.readFile(file));
+    'Accept-Ranges': 'bytes',
+  };
+  const range = byteRange(req.headers.range, body.length);
+  if (!range) {
+    res.writeHead(200, headers).end(body);
+  } else if (range.start > range.end) {
+    res.writeHead(416, { ...headers, 'Content-Range': `bytes */${body.length}` }).end();
+  } else {
+    headers['Content-Range'] = `bytes ${range.start}-${range.end}/${body.length}`;
+    res.writeHead(206, headers).end(body.subarray(range.start, range.end + 1));
+  }
 });
 
 rebuild().then(() => {

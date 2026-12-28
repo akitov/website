@@ -27,7 +27,7 @@ type: lesson                   # lesson | event | quote
 category: UX                   # → listed on /blog/ux/
 images: [hero.jpg, extra.jpg]  # optional; first = main image, rest = gallery
 quote: "..."                   # quotes only; *stars* mark the bold part
-author: Author name            # optional; quotes: under the quote; lessons: sidebar
+author: Person quoted          # optional, only for someone else's words; shown as "Quote from ..." / "Lesson from ..."
 source: https://...            # optional; "Read more here" in the sidebar
 location: https://maps...      # optional; events: "Location" map link in the sidebar
 ---

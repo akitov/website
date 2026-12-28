@@ -28,6 +28,7 @@ folder. What you see locally is what goes live.
 | `/work/<slug>/`          | the folder `projects/<slug>/`           |
 | `/about/`                | `pages/about.html`                      |
 | `/feed.xml`, `/sitemap.xml` | generated                            |
+| `/llms.txt`, `/llms-full.txt`, `/robots.txt` | generated (section 3) |
 | old URLs (`/resume`, `/ux/slack-ux`, …) | `redirects.txt`          |
 
 Each page is a folder holding an `index.html`, so URLs have no `.html`
@@ -101,13 +102,22 @@ that visitors should be able to download. Design references live in
    this one file.
 3. Writes complete HTML for every page in the URL table above. Each page
    gets its title, description, canonical URL and link-preview tags. Posts
-   also get structured data (`BlogPosting`) for Google.
+   also get structured data (`BlogPosting`) for Google, projects `Article`
+   and About `ProfilePage`.
 4. Replaces `{{icon:name}}` (in the layout and `pages/*.html`) with an inline
    SVG. See "Icons" below.
 5. Writes `feed.xml`, `sitemap.xml`, `404.html`, and a redirect page for each
    line in `redirects.txt`.
 6. Copies `styles.css`, `js/`, `assets/` and each folder's own files as they
    are.
+
+For AI assistants the build also writes `/llms-full.txt` (the whole site as
+one Markdown file; the footer links to it), `/llms.txt` (a short index in the
+llmstxt.org format) and `/robots.txt`. Nothing in them is written by hand:
+they come from the same Markdown, `pages/about.html` and the `ROLE` and
+`PLACE` constants in `build.mjs` as the pages, and so does the person in the
+structured data. `EMPLOYERS`, next to `ROLE`, holds the names About's
+Experience list has to contain.
 
 The build stops with a plain-English message if:
 
@@ -116,12 +126,16 @@ The build stops with a plain-English message if:
 - a folder name has capitals or spaces
 - a folder has two `.md` files or an `index.html`
 - a `.md` file sits directly in `blog/` instead of in its own folder
+- the About page lacks the name, the current role, the city or an employer
+- a published page is missing from `llms.txt` or `llms-full.txt`
+- the text files or the structured data contain an email address or a phone
+  number
 
 The preview shows that message in the browser.
 
 ## 4. In the browser
 
-The pages are complete without JavaScript. Three small scripts add
+The pages are complete without JavaScript. Four small scripts add
 behaviour:
 
 - `js/main.js`: opens and closes the mobile menu (every page). See "Mobile menu" below
@@ -133,6 +147,8 @@ behaviour:
   empty `.ak-work-grid-sizer` and `.ak-work-grid-gutter` in the grid), and the
   project pills, which filter without leaving the page (hidden tiles drop out
   of the layout)
+- `js/video.js`: project pages with a gallery video. Plays it while a quarter
+  of it is on screen (the scroll reveal's threshold; change both together) and pauses it on a click, tap, Space or Enter
 
 All styling is in `styles.css`.
 
@@ -367,16 +383,16 @@ Blog posts and project pages share one prev / next component: `prevNext()`
 in `scripts/build.mjs` writes it between the header and `<main>`, and the
 `.ak-prevnext` rules in `styles.css` style it. Neither page has rules of its
 own for it. The space between it and the page title belongs to the hero
-(below). Titles stay on one line; on the narrowest phones a long pair just
-comes close (7px apart at 320px on betahaus | Sofia).
+(below). Titles stay on one line; on phones, where a pair doesn't fit, the
+longer one wraps.
 
 ### Hero
 
 The title and the line under it are one component too: `hero()` in
 `scripts/build.mjs` writes it at the top of `<main>` on blog posts and
 project pages, and `.ak-hero` in `styles.css` styles it. Both pages get the
-same title and subtitle sizes and the same space above (from prev / next)
-and between. Below it (to the content) project pages get 5px more: their
+same subtitle size and the same space above (from prev / next) and between;
+a project's title is 10% larger than a post's. Below it (to the content) project pages get 5px more: their
 short heroes made the same gap look tighter. On quote posts the quote is the title
 (italic, with About Beige's quote marks) and the author, after a feather, is
 the subtitle.
@@ -390,7 +406,7 @@ blog/<slug>/                   one folder per post (.md + its files)
 projects/<slug>/               one folder per project
 redirects.txt                  old URL → new URL
 styles.css                     all styles
-js/main.js home.js work.js     small browser scripts
+js/main.js home.js work.js video.js  small browser scripts
 assets/                        profile.jpg (header + about photo) / favicon/ / fonts/
 favicon.ico                    16/32/48 px icon at the site root (generated, see "Favicon")
 scripts/favicons.py            renders the favicon PNGs and favicon.ico from icon.svg
