@@ -4,6 +4,7 @@ updated: 01.03.2015
 category: UX
 title: How did the Slack UX convince our team?
 subtitle: See which parts of Slack's onboarding made an impression and what was the magic moment for me. It is rare that a user's first experience with a product is so easy and rewarding.
+description: Which parts of Slack's onboarding won our team over, and what the magic moment was. A UX lesson by Alexander Kitov.
 images: [featured.jpg]
 source: http://www.useronboard.com/how-slack-onboards-new-users/
 ---

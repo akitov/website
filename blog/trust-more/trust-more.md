@@ -4,6 +4,7 @@ updated: 23.02.2013
 category: People
 title: You lose less by trusting more
 subtitle: Managing a business is not about asserting control to minimize costs and risks, but about working collaboratively to achieve an agreed goal.
+description: "What happened when a team could ship without approval gates: faster work and fewer expensive mistakes. A short note by Alexander Kitov."
 author: Charalambos Vlachoutsicos
 ---
 

@@ -21,7 +21,8 @@ published.
 ```yaml
 ---
 title: Post title              # required (not used by quotes)
-subtitle: Short summary        # home card, page intro, Google description
+subtitle: Short summary        # home card, page intro
+description: Who and what      # optional; for Google and link previews, not on the page. Without it: the subtitle (quotes: the quote)
 updated: 21.03.2013            # DD.MM.YYYY; newest posts first
 type: lesson                   # lesson | event | quote
 category: UX                   # → listed on /blog/ux/
@@ -60,7 +61,8 @@ out.
 Writing `category: UX` puts the post on `/blog/ux/` and adds a pill on the
 home page. A new category creates its page automatically. A post folder
 can't share a name with a category (e.g. `blog/ux/`). The build will tell
-you if that happens.
+you if that happens. Category pages repeat Notes, so they are kept out of
+Google.
 
 ## A post's own look: `style.css`
 

@@ -56,7 +56,8 @@ blog/my-post/
 ```markdown
 ---
 title: My post title
-subtitle: One-line summary (home card + Google description)
+subtitle: One-line summary (home card)
+description: Who and what, for Google and link previews (optional; else the subtitle)
 updated: 18.11.2026          # DD.MM.YYYY
 type: lesson                 # lesson | event | quote
 category: UX
@@ -102,8 +103,9 @@ that visitors should be able to download. Design references live in
    this one file.
 3. Writes complete HTML for every page in the URL table above. Each page
    gets its title, description, canonical URL and link-preview tags. Posts
-   also get structured data (`BlogPosting`) for Google, projects `Article`
-   and About `ProfilePage`.
+   also get structured data (`BlogPosting`) for Google, projects `Article`,
+   About `ProfilePage` and the home page `WebSite` (the site's name).
+   Category pages are `noindex` and not in the sitemap: they repeat Notes.
 4. Replaces `{{icon:name}}` (in the layout and `pages/*.html`) with an inline
    SVG. See "Icons" below.
 5. Writes `feed.xml`, `sitemap.xml`, `404.html`, and a redirect page for each

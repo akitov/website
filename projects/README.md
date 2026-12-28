@@ -12,6 +12,8 @@ like blog posts (one `.md` file with any name, images next to it, optional
 ---
 title: Project name
 subtitle: One-line description shown under the title
+description: Who and what                  # optional; for Google and link previews, not on the page (without it: the subtitle)
+search_title: Project name                 # optional; title for Google and link previews, if it differs from the page's
 client: Client or company name             # sidebar
 position: Co-Founder                       # sidebar; " | " starts a new line
 achievements: Free-form text               # sidebar

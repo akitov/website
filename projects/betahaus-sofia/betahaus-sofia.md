@@ -1,6 +1,8 @@
 ---
 title: betahaus | Sofia
 subtitle: Creating and establishing the first coworking space in Bulgaria.
+search_title: betahaus Sofia
+description: The first coworking space in Bulgaria, profitable within six months. Alexander Kitov was co-founder and CEO from 2011 to 2013.
 images: [beta-cover-grid.jpg]
 cover: beta-cover.jpg
 logo: logo.png

@@ -4,6 +4,7 @@ updated: 21.03.2013
 category: Life
 title: First principles reasoning
 subtitle: '"Boil things down to their fundamental truths and reason up from there, as opposed to reasoning by analogy."'
+description: Elon Musk on reasoning from fundamental truths instead of by analogy. A short note by Alexander Kitov.
 images: [elon-musk.jpg]
 author: Elon Musk - PayPal, Tesla Motors, SolarCity, SpaceX
 source: http://www.youtube.com/watch?v=IgKWPdJWuBQ
