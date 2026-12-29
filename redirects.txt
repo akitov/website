@@ -4,3 +4,4 @@
 /resume /about/
 /work /
 /ux/slack-ux /blog/slack-ux/
+/work/paysafe-crypto /work/paysafe/
