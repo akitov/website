@@ -1,7 +1,7 @@
 ---
 title: ZenGo Wallet
 subtitle: The most secure crypto wallet to buy, own and transact.
-description: "ZenGo crypto wallet, 2022 to 2023: Alexander Kitov owned the first steps of every new user and led Web3, NFT support and the UX of ClearSign."
+description: "ZenGo digital wallet: Alexander Kitov led the integration of a new payment provider, with about 45% higher purchase completion, and the UX of ClearSign."
 images: [zengo-cover-grid.jpg]
 cover: zengo-cover.jpg
 logo: zengo-logo.png
