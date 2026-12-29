@@ -72,6 +72,30 @@
     <link rel="apple-touch-icon" href="/assets/favicon/apple-touch-icon.png" />
     <link rel="manifest" href="/assets/favicon/site.webmanifest" />
     <link rel="alternate" type="application/rss+xml" title="Alexander Kitov" href="/feed.xml" />
+    <script>
+      /* Opening any page with #skip-my-visits stops the tracker from counting
+       * visits from this browser; #count-my-visits starts it again. Stays
+       * above the tracker line, so that very visit already obeys it. */
+      (function () {
+        function check() {
+          var skip = location.hash === '#skip-my-visits';
+          if (!skip && location.hash !== '#count-my-visits') return;
+          var message = skip
+            ? 'Visits from this browser are no longer counted.'
+            : 'Visits from this browser are counted again.';
+          try {
+            if (skip) localStorage.setItem('umami.disabled', '1');
+            else localStorage.removeItem('umami.disabled');
+          } catch (e) {
+            message = 'This could not be saved: the browser is blocking storage.';
+          }
+          history.replaceState(history.state, '', location.pathname + location.search);
+          alert(message);
+        }
+        check();
+        addEventListener('hashchange', check);
+      })();
+    </script>
     <script defer src="https://pulse.productjury.com/w.js" data-website-id="04541631-fe07-47ac-bc59-0572af79ca00" data-domains="alexkitov.com,www.alexkitov.com"></script>
   </head>
   <body>
@@ -102,9 +126,9 @@
       <div class="ak-footer-inner">
         <div class="ak-footer-name">Alexander Kitov</div>
         <div class="ak-footer-links">
-          <a class="ak-footer-link" href="#" data-mail-user="kitov.gm" data-mail-domain="gmail.com">{{icon:at-bold}} Email</a>
-          <a class="ak-footer-link" href="https://www.linkedin.com/in/alexanderkitov/" target="_blank" rel="me noopener">{{icon:linkedin-logo-bold}} LinkedIn</a>
-          <a class="ak-footer-link" href="https://x.com/_akitov" target="_blank" rel="me noopener">{{icon:x-logo-bold}} X.com</a>
+          <a class="ak-footer-link" href="#" data-mail-user="kitov.gm" data-mail-domain="gmail.com" data-umami-event="contact" data-umami-event-via="email">{{icon:at-bold}} Email</a>
+          <a class="ak-footer-link" href="https://www.linkedin.com/in/alexanderkitov/" target="_blank" rel="me noopener" data-umami-event="contact" data-umami-event-via="linkedin">{{icon:linkedin-logo-bold}} LinkedIn</a>
+          <a class="ak-footer-link" href="https://x.com/_akitov" target="_blank" rel="me noopener" data-umami-event="contact" data-umami-event-via="x">{{icon:x-logo-bold}} X.com</a>
         </div>
         <div class="ak-footer-copy">© <span data-year>{{year}}</span></div>
         <div class="ak-footer-copy"><a href="/llms-full.txt">Text version for AI assistants</a></div>
