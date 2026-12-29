@@ -19,6 +19,7 @@
  *   + for AI assistants: llms.txt, llms-full.txt, robots.txt
  */
 
+import { createHash } from 'node:crypto';
 import { promises as fs, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -165,6 +166,25 @@ async function readImageSize(file) {
   }
 }
 
+/* The smaller AVIF copies of a JPEG, written next to it by
+ * scripts/image-sizes.py as <name>.<fingerprint>-<width>.avif. Copies of an
+ * earlier version of the picture (another fingerprint) are ignored. */
+const imgCopies = new Map(); // image URL -> [{ url, w }], narrowest first
+
+async function readImageCopies(file, url) {
+  imgCopies.delete(url);
+  const { dir, name } = path.parse(file);
+  const avifs = (await fs.readdir(dir)).filter((n) => n.startsWith(`${name}.`) && n.endsWith('.avif'));
+  if (!avifs.length) return;
+  const hash = createHash('sha256').update(await fs.readFile(file)).digest('hex').slice(0, 8);
+  const copies = avifs
+    .filter((n) => n.startsWith(`${name}.${hash}-`))
+    .map((n) => ({ url: url.replace(/[^/]*$/, n), w: Number(n.match(/-(\d+)\.avif$/)[1]) }))
+    .sort((a, b) => a.w - b.w);
+  if (copies.length) imgCopies.set(url, copies);
+  else console.warn(`${path.relative(ROOT, file)} has changed. Run scripts/image-sizes.py to renew its smaller copies; until then the page uses the full JPEG.`);
+}
+
 async function readContent(dir, urlBase) {
   const items = [];
   for (const entry of await fs.readdir(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -203,6 +223,8 @@ async function readContent(dir, urlBase) {
       const dims = await readImageSize(path.join(folder, name));
       if (dims) imgDims.set(url + name, dims);
     }
+    const first = raw[0] && isRelative(raw[0]) && raw[0].replace(/^\.\//, '');
+    if (first && files.includes(first)) await readImageCopies(path.join(folder, first), url + first);
     items.push({
       slug,
       folder,
@@ -254,7 +276,17 @@ const dimsAttr = (src) => {
   const d = imgDims.get(src);
   return d ? ` width="${d.w}" height="${d.h}"` : '';
 };
-const img = (src, alt) => `<img src="${esc(src)}" alt="${esc(alt)}"${dimsAttr(src)} />`;
+const img = (src, alt, attrs = '') => `<img src="${esc(src)}" alt="${esc(alt)}"${dimsAttr(src)}${attrs} />`;
+
+/* An <img> with its AVIF copies, so the browser picks the width its screen
+ * needs; the JPEG in the <img> is for browsers without AVIF. `sizes` is the
+ * width the picture is drawn at. Without copies it stays a plain <img>. */
+function picture(src, sizes, imgTag) {
+  const copies = imgCopies.get(src);
+  if (!copies) return imgTag;
+  const srcset = copies.map((c) => `${esc(c.url)} ${c.w}w`).join(', ');
+  return `<picture><source type="image/avif" srcset="${srcset}" sizes="${sizes}" />${imgTag}</picture>`;
+}
 
 /* Markdown images with a title, ![alt](x.png "Caption"), become a captioned
  * frame. Images without a title stay plain <img>. */
@@ -414,7 +446,7 @@ function page({ url, title, description, image, nav, main, scripts = '', stylesh
     // the header keeps its height.
     avatar: nav === 'about'
       ? '<span class="ak-avatar" aria-hidden="true"></span>'
-      : '<a href="/about/" class="ak-avatar" aria-label="About"><img src="/assets/profile.jpg" width="378" height="378" alt="Alexander Kitov" /></a>',
+      : `<a href="/about/" class="ak-avatar" aria-label="About">${picture('/assets/profile.jpg', '44px', '<img src="/assets/profile.jpg" width="378" height="378" alt="Alexander Kitov" />')}</a>`,
     // Footer ©: the build year; js/main.js updates it in the browser.
     year: String(new Date().getFullYear()),
   };
@@ -465,6 +497,15 @@ function postCard(p) {
 const listingDescription = (category) =>
   category ? `Posts about ${category} by ${SITE_NAME}.` : `Notes on product, UX, trust and decisions by ${SITE_NAME}: a lesson from Slack's onboarding, first principles, and the story behind a TEDxBG talk.`;
 
+/* The scripts of a page with a Masonry grid: js/<name>.js, plus preloads for
+ * the two files it goes on to load. Phones don't use Masonry (js/masonry.js),
+ * so they skip the library. */
+const masonryScripts = (name) => [
+  '<link rel="modulepreload" href="/js/masonry.js" />',
+  '<link rel="preload" href="/js/vendor/masonry.pkgd.min.js" as="script" media="(min-width: 761px)" />',
+  `<script type="module" src="/js/${name}.js"></script>`,
+].map((l) => `    ${l}`).join('\n');
+
 /* Notes (all posts, /blog/) and each category page share this listing. A
  * category repeats a few cards from Notes, so it stays out of search results
  * (noindex) and the sitemap. */
@@ -491,11 +532,7 @@ function listingPage({ posts, allPosts, categories, activeCategory }) {
     noindex: Boolean(activeCategory),
     nav: 'notes',
     main,
-    scripts: [
-      '<script src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js"></script>',
-      '<script src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js"></script>',
-      '<script type="module" src="/js/home.js"></script>',
-    ].map((l) => `    ${l}`).join('\n'),
+    scripts: masonryScripts('home'),
   });
 }
 
@@ -629,6 +666,15 @@ function postPage(p, prev, next, categories) {
 
 // ================================================================ work
 
+/* The width of a home page cover: the window less --gutter-page on both
+ * sides, and from 761px two columns with --work-gap between them (styles.css).
+ * Straight lines through those rules, within 3px of the real width. */
+const COVER_SIZES = '(max-width: 390px) calc(100vw - 28px), (max-width: 760px) calc(87.1vw + 22px), (max-width: 1455px) calc(37.5vw + 50px), 41vw';
+/* The first cover is the largest thing on the first screen, so it loads ahead
+ * of everything else. The second is on the first screen too (beside it, or
+ * just under it on phones). The rest load as they come near the window. */
+const coverLoading = (i) => [' fetchpriority="high"', ''][i] ?? ' loading="lazy"';
+
 function workPage(projects) {
   const pills = [
     `<button type="button" class="ak-pill is-active" data-slug-pill="">All (${projects.length})</button>`,
@@ -636,10 +682,10 @@ function workPage(projects) {
   ].join('\n        ');
   const tiles = projects
     .map(
-      (p) => `
+      (p, i) => `
         <div class="ak-work-tile" data-slug="${p.slug}">
           <a href="${projectUrl(p)}">
-            ${p.images[0] ? img(p.images[0], p.title) : ''}
+            ${p.images[0] ? picture(p.images[0], COVER_SIZES, img(p.images[0], p.title, coverLoading(i))) : ''}
             <div class="ak-work-tile-title">${esc(p.title || p.slug)}</div>
           </a>
         </div>`
@@ -661,11 +707,7 @@ function workPage(projects) {
     description: HOME_DESCRIPTION,
     nav: 'work',
     main,
-    scripts: [
-      '<script src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js"></script>',
-      '<script src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js"></script>',
-      '<script type="module" src="/js/work.js"></script>',
-    ].map((l) => `    ${l}`).join('\n'),
+    scripts: masonryScripts('work'),
     // The site's name in Google results:
     // https://developers.google.com/search/docs/appearance/site-names
     extraMeta: [structuredData({
@@ -1094,6 +1136,7 @@ function checkAgentVersion({ aboutHtml, urls, categoryUrls, files }) {
 // ================================================================ build
 
 export async function build() {
+  await readImageCopies(path.join(ROOT, 'assets', 'profile.jpg'), '/assets/profile.jpg');
   LAYOUT = withIcons(await fs.readFile(path.join(ROOT, 'templates', 'layout.html'), 'utf8'));
 
   const posts = (await readContent('blog', '/blog/')).sort((a, b) => (dateMs(b.date) || 0) - (dateMs(a.date) || 0));

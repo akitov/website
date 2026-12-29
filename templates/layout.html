@@ -38,7 +38,9 @@
          * window. The watched area runs on far above the window, so a group
          * above it counts as arrived (after a jump or Back). Every paused
          * element is watched, so the list of groups lives only in the
-         * stylesheet. */
+         * stylesheet.
+         * akReveal() runs right after the footer (end of this file), so the
+         * page appears without waiting for any other script. */
         if (!('IntersectionObserver' in window)) return;
         html.classList.add('ak-reveal');
         var steps = [];
@@ -51,11 +53,18 @@
             }
           });
         }, { threshold: steps, rootMargin: '1000000px 0px 0px 0px' });
-        addEventListener('DOMContentLoaded', function () {
-          document.querySelectorAll('body *').forEach(function (el) {
+        window.akReveal = function (root) {
+          /* Tiles that Masonry is about to move (wide windows only) wait until
+           * js/masonry.js passes their grid in, or for 3s at most. The query
+           * must match styles.css. */
+          var grid = root ? null : document.querySelector('[data-work-grid], [data-post-grid]');
+          if (grid && matchMedia('(max-width: 760px)').matches) grid = null;
+          if (grid) setTimeout(window.akReveal, 3000, grid);
+          (root || document.body).querySelectorAll('*').forEach(function (el) {
+            if (grid && grid.contains(el)) return;
             if (getComputedStyle(el).animationPlayState.indexOf('paused') > -1) io.observe(el);
           });
-        });
+        };
       })();
     </script>
     <!-- The browser fetches the HTML of a same-site link when the pointer rests on it or presses it. -->
@@ -96,7 +105,8 @@
         addEventListener('hashchange', check);
       })();
     </script>
-    <script defer src="https://pulse.productjury.com/w.js" data-website-id="04541631-fe07-47ac-bc59-0572af79ca00" data-domains="alexkitov.com,www.alexkitov.com"></script>
+    <!-- async, so nothing on the page waits for the tracker's server. -->
+    <script async src="https://pulse.productjury.com/w.js" data-website-id="04541631-fe07-47ac-bc59-0572af79ca00" data-domains="alexkitov.com,www.alexkitov.com"></script>
   </head>
   <body>
     <header class="ak-header">
@@ -135,6 +145,7 @@
       <div class="ak-stripe"></div>
     </footer>
 
+    <script>window.akReveal && akReveal();</script>
     <script type="module" src="/js/main.js"></script>
 {{scripts}}
   </body>
