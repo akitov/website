@@ -114,15 +114,25 @@ that visitors should be able to download. Design references live in
    are.
 
 **Picture sizes.** Phones and desktops draw the home page covers at very
-different widths, so `scripts/image-sizes.py` (run by hand, like the icon and
-favicon scripts) writes AVIF copies of each cover in six widths, and one of
-the header photo: `<name>.<fingerprint>-<width>.avif`, next to the JPEG and
-committed. The build lists them in a `<picture>` and the browser picks one;
-the JPEG stays for older browsers and link previews. The fingerprint comes
-from the JPEG's content: after replacing a cover, the page uses the new JPEG
-itself until the script has run again (the build says so). The first cover
-loads with high priority, the third and later ones only as they come near the
-window.
+different widths, so `scripts/image-sizes.py` writes AVIF copies of each cover
+in six widths, and one of the header photo:
+`<name>.<fingerprint>-<width>.avif`, next to the JPEG. The build lists them in
+a `<picture>` and the browser picks one; the JPEG stays for older browsers and
+link previews. The first cover loads with high priority, the third and later
+ones only as they come near the window.
+
+The fingerprint comes from the JPEG's content and the script's settings (its
+"recipe" block, which the build reads too). A replaced cover or changed
+settings give new names, so nobody is served an old copy, and the build
+ignores copies that don't match. It warns about every cover without copies and
+uses the full JPEG for it.
+
+The publish step makes missing copies (section 7). They can also be made by
+hand and committed, which saves it the time; the commands are in
+`projects/README.md`. Pillow's version is pinned in
+`scripts/image-sizes.requirements.txt`, because the script corrects a rounding
+error in its AVIF colours. The script tests that first and stops if the colours
+come out wrong.
 
 For AI assistants the build also writes `/llms-full.txt` (the whole site as
 one Markdown file; the footer links to it), `/llms.txt` (a short index in the
@@ -204,7 +214,11 @@ host: `/blog/ux` redirects to `/blog/ux/`, and unknown URLs show the 404 page.
 
 ## 7. Publish: `.github/workflows/deploy.yml`
 
-On every push to `main`: build → upload `_site/` → deploy to GitHub Pages.
+On every push to `main`: make missing picture copies → build → upload `_site/`
+→ deploy to GitHub Pages. The first step only installs Pillow when a cover has
+no up-to-date copies in the repo. If it fails or takes over 5 minutes, the site
+is published anyway, with the full JPEG for those covers and a warning on the
+workflow run.
 Any other static host (Netlify, Cloudflare Pages, …) works the same way:
 build command `node scripts/build.mjs`, output folder `_site`.
 
@@ -435,6 +449,7 @@ assets/                        profile.jpg (header + about photo) / favicon/ / f
 favicon.ico                    16/32/48 px icon at the site root (generated, see "Favicon")
 scripts/favicons.py            renders the favicon PNGs and favicon.ico from icon.svg
 scripts/image-sizes.py         smaller AVIF copies of the covers and the header photo
+scripts/image-sizes.requirements.txt  the Pillow version it needs
 scripts/build.mjs              builds _site/
 scripts/serve.mjs              local preview
 scripts/vendor/marked.js       Markdown converter (saved copy, MIT)

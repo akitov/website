@@ -167,22 +167,24 @@ async function readImageSize(file) {
 }
 
 /* The smaller AVIF copies of a JPEG, written next to it by
- * scripts/image-sizes.py as <name>.<fingerprint>-<width>.avif. Copies of an
- * earlier version of the picture (another fingerprint) are ignored. */
+ * scripts/image-sizes.py as <name>.<fingerprint>-<width>.avif. The fingerprint
+ * covers the JPEG and that script's recipe, so copies of an earlier version of
+ * the picture, or made with earlier settings, are ignored. */
 const imgCopies = new Map(); // image URL -> [{ url, w }], narrowest first
+const COPY_RECIPE = readFileSync(path.join(ROOT, 'scripts', 'image-sizes.py'), 'utf8').match(/^# >>> recipe[\s\S]*?^# <<< recipe/m)[0];
+
+// On GitHub the message also shows on the summary page of the workflow run.
+const warn = (text) => console.log(process.env.GITHUB_ACTIONS ? `::warning::${text}` : `Warning: ${text}`);
 
 async function readImageCopies(file, url) {
-  imgCopies.delete(url);
   const { dir, name } = path.parse(file);
-  const avifs = (await fs.readdir(dir)).filter((n) => n.startsWith(`${name}.`) && n.endsWith('.avif'));
-  if (!avifs.length) return;
-  const hash = createHash('sha256').update(await fs.readFile(file)).digest('hex').slice(0, 8);
-  const copies = avifs
-    .filter((n) => n.startsWith(`${name}.${hash}-`))
+  const hash = createHash('sha256').update(COPY_RECIPE).update(await fs.readFile(file)).digest('hex').slice(0, 8);
+  const copies = (await fs.readdir(dir))
+    .filter((n) => n.startsWith(`${name}.${hash}-`) && n.endsWith('.avif'))
     .map((n) => ({ url: url.replace(/[^/]*$/, n), w: Number(n.match(/-(\d+)\.avif$/)[1]) }))
     .sort((a, b) => a.w - b.w);
-  if (copies.length) imgCopies.set(url, copies);
-  else console.warn(`${path.relative(ROOT, file)} has changed. Run scripts/image-sizes.py to renew its smaller copies; until then the page uses the full JPEG.`);
+  imgCopies.set(url, copies);
+  if (!copies.length) warn(`${path.relative(ROOT, file)} has no smaller copies, so pages use the full picture. Run scripts/image-sizes.py to make them.`);
 }
 
 async function readContent(dir, urlBase) {
@@ -223,7 +225,8 @@ async function readContent(dir, urlBase) {
       const dims = await readImageSize(path.join(folder, name));
       if (dims) imgDims.set(url + name, dims);
     }
-    const first = raw[0] && isRelative(raw[0]) && raw[0].replace(/^\.\//, '');
+    // The home page's covers.
+    const first = dir === 'projects' && raw[0] && isRelative(raw[0]) && raw[0].replace(/^\.\//, '');
     if (first && files.includes(first)) await readImageCopies(path.join(folder, first), url + first);
     items.push({
       slug,
@@ -283,7 +286,7 @@ const img = (src, alt, attrs = '') => `<img src="${esc(src)}" alt="${esc(alt)}"$
  * width the picture is drawn at. Without copies it stays a plain <img>. */
 function picture(src, sizes, imgTag) {
   const copies = imgCopies.get(src);
-  if (!copies) return imgTag;
+  if (!copies?.length) return imgTag;
   const srcset = copies.map((c) => `${esc(c.url)} ${c.w}w`).join(', ');
   return `<picture><source type="image/avif" srcset="${srcset}" sizes="${sizes}" />${imgTag}</picture>`;
 }
