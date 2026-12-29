@@ -38,8 +38,8 @@ const ROLE = { title: 'VP of Product', company: 'Telerik Academy', url: 'https:/
 const PLACE = { city: 'Sofia', country: 'Bulgaria' };
 // About's Experience list has to name each of these, or the build stops.
 const EMPLOYERS = [ROLE.company, 'ZenGo', 'Paysafe', 'Perpetto', 'betahaus', 'artundweise'];
-const HOME_DESCRIPTION = `Alexander (Alex) Kitov is a product leader in ${PLACE.city}, ${PLACE.country}, and ${ROLE.title} at ${ROLE.company}. He builds new products in crypto, AI and e-commerce.`;
-const ABOUT_DESCRIPTION = `${SITE_NAME} is ${ROLE.title} at ${ROLE.company} in ${PLACE.city}, ${PLACE.country}. Before that: ZenGo, Paysafe, Perpetto and betahaus Sofia.`;
+const HOME_DESCRIPTION = `Alexander (Alex) Kitov is a product leader and founder from ${PLACE.city}, ${PLACE.country}. He validates and ships new 0→1 products and revenue lines for established companies.`;
+const ABOUT_DESCRIPTION = `${SITE_NAME} is a 0→1 product leader and founder from ${PLACE.city}, ${PLACE.country}. His work: Telerik Academy, ZenGo, Paysafe, Perpetto and betahaus Sofia.`;
 
 // Copied into _site/ as they are.
 const STATIC = ['styles.css', 'js', 'assets', 'favicon.ico'];

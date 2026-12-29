@@ -1,7 +1,7 @@
 ---
 title: Paysafe
 subtitle: Crypto trading inside two of Paysafe's digital wallets, Skrill and Neteller.
-description: "Crypto in the Skrill and Neteller wallets: Alexander Kitov was the first Senior Product Manager hired for it. At Skrill, revenue more than tripled in 12 months."
+description: "Trading in the Skrill and Neteller wallets: Alexander Kitov was the first Senior Product Manager hired for crypto. At Skrill, crypto revenue more than tripled in 12 months."
 images: [paysafe-cover-grid.jpg]
 cover: paysafe-cover.jpg
 logo: paysafe-logo.png
