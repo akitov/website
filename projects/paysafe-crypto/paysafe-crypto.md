@@ -6,7 +6,7 @@ images: [paysafe-crypto-cover-grid.jpg]
 cover: paysafe-crypto-cover.jpg
 logo: paysafe-crypto-logo.png
 position: Senior Product Manager for Paysafe Group
-achievements: 8-figure annual revenue, Revenue more than tripled in 12 months, Peak of ~40k monthly active users, Crypto withdrawals launched in a regulated business, From 1 team to 20 engineers and 2 PMs
+achievements: 8-figure annual revenue at Skrill, Skrill revenue more than tripled in 12 months, Peak of ~40k monthly active users at Skrill, Crypto withdrawals launched in a regulated business, From 1 team to 20 engineers and 2 PMs
 updated: 02.2019 - 12.2021
 order: 2
 ---
