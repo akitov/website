@@ -83,7 +83,7 @@ next to the page. `blog/slack-ux/featured.jpg` becomes
 
 | File | What happens |
 |------|--------------|
-| Images | `images[0]` is the main image (home card, sidebar, link previews). Further entries form a gallery under the post. Inline `![](file.png)` can go anywhere in the text; `![alt](file.png "Caption")` adds a captioned frame. The build reads the pixel size of `images[0]` and of the project `cover` from the file header and writes `width`/`height` on the `<img>`, so the browser reserves the box before the image loads and the layout doesn't jump. The natural ratio still wins once loaded, so nothing changes at rest |
+| Images | `images[0]` is the main image (home card, sidebar, link previews). Further entries form a gallery under the post. Inline `![](file.png)` can go anywhere in the text; `![alt](file.png "Caption")` adds a captioned frame. The build reads the pixel size of `images[0]` and of the project `cover` from the file header and writes `width`/`height` on the `<img>`, so the browser reserves the box before the image loads and the layout doesn't jump. The natural ratio still wins once loaded, so nothing changes at rest. The home page covers and the header photo also have smaller AVIF copies, see "Picture sizes" in section 3 |
 | `style.css` | Loaded on that page only, after `styles.css`, so it can restyle the post without changing its HTML |
 | `*.html`, `*.js`, models… | Copied as they are. Embed with `<iframe src="scene.html" loading="lazy" …>`. Put `<meta name="robots" content="noindex, indexifembedded">` in the embedded file so Google doesn't list it on its own |
 | `index.html` | Not allowed. That's the generated page |
@@ -113,6 +113,17 @@ that visitors should be able to download. Design references live in
 6. Copies `styles.css`, `js/`, `assets/` and each folder's own files as they
    are.
 
+**Picture sizes.** Phones and desktops draw the home page covers at very
+different widths, so `scripts/image-sizes.py` (run by hand, like the icon and
+favicon scripts) writes AVIF copies of each cover in six widths, and one of
+the header photo: `<name>.<fingerprint>-<width>.avif`, next to the JPEG and
+committed. The build lists them in a `<picture>` and the browser picks one;
+the JPEG stays for older browsers and link previews. The fingerprint comes
+from the JPEG's content: after replacing a cover, the page uses the new JPEG
+itself until the script has run again (the build says so). The first cover
+loads with high priority, the third and later ones only as they come near the
+window.
+
 For AI assistants the build also writes `/llms-full.txt` (the whole site as
 one Markdown file; the footer links to it), `/llms.txt` (a short index in the
 llmstxt.org format) and `/robots.txt`. Nothing in them is written by hand:
@@ -137,7 +148,7 @@ The preview shows that message in the browser.
 
 ## 4. In the browser
 
-The pages are complete without JavaScript. Four small scripts add
+The pages are complete without JavaScript. A few small scripts add
 behaviour:
 
 - `js/main.js`: opens and closes the mobile menu (every page). See "Mobile menu" below
@@ -149,8 +160,17 @@ behaviour:
   empty `.ak-work-grid-sizer` and `.ak-work-grid-gutter` in the grid), and the
   project pills, which filter without leaving the page (hidden tiles drop out
   of the layout)
+- `js/masonry.js`: loads and starts Masonry for the two scripts above, from
+  our own copy in `js/vendor/` (4.2.2, MIT). Phones never load it
 - `js/video.js`: project pages with a gallery video. Plays it while a quarter
   of it is on screen (the scroll reveal's threshold; change both together) and pauses it on a click, tap, Space or Enter
+
+Content appears through the scroll reveal (PAGE FADE-IN in `styles.css`, the
+inline script in the layout's `<head>`). It starts right after the footer's
+HTML, before any other script, so a slow or missing script can't keep a page
+hidden. Only the tiles of a Masonry grid on wide windows wait a little longer,
+until Masonry has placed them, and never more than 3 seconds. The visit
+tracker loads `async` for the same reason.
 
 All styling is in `styles.css`.
 
@@ -354,7 +374,8 @@ carries that on past 979.
 To change a size, change the token's 390px value (and its 1280px value if the
 desktop size changes too). Don't add breakpoints. The one `@media
 (max-width: 760px)` query is for things that switch (the menu, one-column
-grids); `MOBILE_QUERY` in `js/home.js` repeats it and must stay the same.
+grids); `MOBILE_QUERY` in `js/masonry.js`, `masonryScripts()` in `build.mjs` and
+`akReveal()` in the layout repeat it and must stay the same.
 
 ### Mobile menu
 
@@ -408,10 +429,12 @@ blog/<slug>/                   one folder per post (.md + its files)
 projects/<slug>/               one folder per project
 redirects.txt                  old URL → new URL
 styles.css                     all styles
-js/main.js home.js work.js video.js  small browser scripts
+js/main.js home.js work.js masonry.js video.js  small browser scripts
+js/vendor/                     Masonry (saved copy, MIT)
 assets/                        profile.jpg (header + about photo) / favicon/ / fonts/
 favicon.ico                    16/32/48 px icon at the site root (generated, see "Favicon")
 scripts/favicons.py            renders the favicon PNGs and favicon.ico from icon.svg
+scripts/image-sizes.py         smaller AVIF copies of the covers and the header photo
 scripts/build.mjs              builds _site/
 scripts/serve.mjs              local preview
 scripts/vendor/marked.js       Markdown converter (saved copy, MIT)

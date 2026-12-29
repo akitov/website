@@ -35,6 +35,13 @@ one:
 sips --resampleWidth 2096 -s format jpeg -s formatOptions 80 cover.jpg --out cover-grid.jpg
 ```
 
+Then make its smaller copies for phones and laptops, and commit them with it
+(also after replacing a cover; without them the page uses the JPEG):
+
+```
+python3 -m venv /tmp/im && /tmp/im/bin/pip install pillow && /tmp/im/bin/python scripts/image-sizes.py
+```
+
 ## Disclaimer
 
 A line like this in the text, in its own paragraph or at the end of one:
