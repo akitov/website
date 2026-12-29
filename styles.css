@@ -483,6 +483,8 @@ a { color: inherit; }
   color: #808080;
   font-family: var(--sans);
 }
+.ak-footer-copy a { text-decoration: none; }
+.ak-footer-copy a:is(:hover, :focus-visible) { text-decoration: underline; }
 .ak-footer .ak-stripe { height: clamp(4px, calc(4px + 1 * var(--tp)), 5px); }
 
 /* ----------------------------- PAGE WRAPPER ----------------------------- */
