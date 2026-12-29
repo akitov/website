@@ -35,11 +35,18 @@ one:
 sips --resampleWidth 2096 -s format jpeg -s formatOptions 80 cover.jpg --out cover-grid.jpg
 ```
 
-Then make its smaller copies for phones and laptops, and commit them with it
-(also after replacing a cover; without them the page uses the JPEG):
+That's all: when you push, the publish step makes the smaller copies that
+phones and laptops get, also after you replace a cover. If that ever fails,
+the site is published with the full JPEG and the run on GitHub's Actions page
+shows a warning.
+
+The publish step can't commit the copies, so it makes them again on every
+push until they are in the repo. To save that time, make and commit them
+yourself:
 
 ```
-python3 -m venv /tmp/im && /tmp/im/bin/pip install pillow && /tmp/im/bin/python scripts/image-sizes.py
+python3 -m venv /tmp/im && /tmp/im/bin/pip install -r scripts/image-sizes.requirements.txt
+/tmp/im/bin/python scripts/image-sizes.py
 ```
 
 ## Disclaimer
