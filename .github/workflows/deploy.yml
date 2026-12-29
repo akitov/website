@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry1.outputs.page_url || steps.retry2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -36,5 +36,21 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+      # Publishing sometimes fails with "No artifacts named github-pages were
+      # found" right after a good upload: the artifact isn't visible yet. So a
+      # failed publish is tried twice more, about 20 s apart. Only the last
+      # attempt can fail the job.
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 20
+      - id: retry1
+        if: steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.retry1.outcome == 'failure'
+        run: sleep 20
+      - id: retry2
+        if: steps.retry1.outcome == 'failure'
         uses: actions/deploy-pages@v5
