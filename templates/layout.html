@@ -24,11 +24,26 @@
         } catch (e) {
           html.classList.add('ak-greeted');
         }
+        /* PAGE ARRIVAL in styles.css: every time, the gradient gets another
+         * shape: the side that leads (--lead) and four numbers from 0 to 1.
+         * One too close to the last is drawn again. */
+        html.classList.add('ak-fluid');
+        function shape() {
+          var last, now, apart;
+          try { last = JSON.parse(sessionStorage.getItem('ak-shape')); } catch (e) {}
+          do {
+            now = [Math.random() < .5 ? -1 : 1, Math.random(), Math.random(), Math.random(), Math.random()];
+            apart = now.reduce(function (sum, n, i) { return sum + Math.abs(n - (last ? last[i] : 9)); }, 0);
+          } while (apart < 1.3);
+          try { sessionStorage.setItem('ak-shape', JSON.stringify(now)); } catch (e) {}
+          ['--lead', '--r1', '--r2', '--r3', '--r4'].forEach(function (name, i) { html.style.setProperty(name, now[i].toFixed(3)); });
+        }
         addEventListener('pageshow', function (e) {
           if (!e.persisted) return;
           html.classList.add('ak-greeted');
           /* Back or Forward to a page the browser kept: it arrives the same
-           * way as a new one (PAGE ARRIVAL in styles.css). */
+           * way as a new one. */
+          shape();
           html.classList.remove('ak-enter');
           void html.offsetWidth;
           html.classList.add('ak-enter');
@@ -50,10 +65,11 @@
          * akReveal() runs right after the footer (end of this file), so the
          * page appears without waiting for any other script. */
         if (!('IntersectionObserver' in window)) return;
+        shape();
         html.classList.add('ak-reveal', 'ak-enter');
         /* .ak-enter lasts as long as the page's arrival (PAGE ARRIVAL). */
         document.addEventListener('animationend', function (e) {
-          if (e.animationName === 'ak-lift') html.classList.remove('ak-enter');
+          if (e.animationName === 'ak-lift' || e.animationName === 'ak-fluid-lift') html.classList.remove('ak-enter');
         });
         var steps = [];
         for (var i = 0; i <= 25; i++) steps.push(i / 100);
