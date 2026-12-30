@@ -252,6 +252,7 @@ a { color: inherit; }
      * the page's head marks them), so a picture never pops in after its
      * group has landed. It waits 3s at most, in case a picture never comes
      * or scripts are off. A picture on its own waits for itself. */
+    &.is-early { animation-duration: 200ms; animation-delay: 0s; } /* see PAGE ARRIVAL */
     &:has(img:not(.is-in)), &:is(img:not(.is-in)) { animation: ak-wait 3s backwards; }
     /* A group below the window waits, hidden and paused, until the script in
      * the page's head marks it .is-seen: when a quarter of it (for a tall
@@ -267,6 +268,62 @@ a { color: inherit; }
 /* A group also starts a random 8 to 20px lower and moves up into its place. */
 @keyframes ak-rise-in { from { opacity: 0; translate: 0 random(8px, 20px); } }
 @keyframes ak-rise { from { translate: 0 24px; } }
+
+/* ----------------------------- PAGE ARRIVAL ----------------------------- */
+
+/* Every page arrives the same way, also on Back and Forward: a soft, curved
+ * gradient in the page's greys rises from the bottom corners and uncovers the
+ * page; the title slides up out of its own line; the main image fades in a
+ * little enlarged and settles. A post without an image has its details box
+ * there instead. The header stands still above the gradient, except on the
+ * visit's first page: there the gradient covers it too, everything is slower,
+ * and the menu's labels slide up last.
+ * --arrive is the whole length, the gradient takes the first 60% of it. The
+ * script in the page's head sets .ak-enter and takes it off when --arrive is
+ * over, so nothing may end later. Clicks go through the gradient. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* No scroll anchoring meanwhile: with the images moving, Chrome's correction
+   * for the loading font put Back 10-17px off on phones. */
+  .ak-enter { --arrive: 1100ms; --settle: cubic-bezier(.2, .7, .2, 1); overflow-anchor: none; }
+  .ak-enter:not(.ak-greeted) { --arrive: 1900ms; }
+  .ak-enter body::before {
+    content: "";
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 220vh;
+    background: radial-gradient(120% 100% at 50% 0, var(--bg) 60%, var(--border-2) 78%, rgba(207, 207, 207, 0));
+    transform: translateY(-100%);
+    pointer-events: none;
+    animation: ak-lift var(--arrive) backwards;
+  }
+  .ak-enter.ak-greeted .ak-header { position: relative; z-index: 3; }
+  .ak-enter main h1 { animation: ak-slide-up calc(.4 * var(--arrive)) var(--settle) calc(.24 * var(--arrive)) backwards; }
+  .ak-enter :is(.ak-project-cover, .ak-side-box, .ak-work-tile, .ak-post-grid-item) img,
+  .ak-enter .ak-about-photo { animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
+  .ak-enter .ak-project-cover { --corner: 0px; }
+  .ak-enter .ak-side-box:not(:has(img)) { --crop: -5%; animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
+  .ak-enter:not(.ak-greeted) .ak-nav-link > span {
+    animation: ak-slide-up 500ms var(--settle) calc(700ms + var(--i, 0) * 70ms) backwards;
+  }
+}
+@keyframes ak-lift {
+  from { transform: none; animation-timing-function: cubic-bezier(.3, .15, .3, 1); }
+  60%, to { transform: translateY(-100%); }
+}
+/* In both, the clip moves against the transform, so the element's own box is
+ * the window it moves in. */
+@keyframes ak-slide-up {
+  from { transform: translateY(100%); clip-path: inset(0 -1em 100%); }
+  to { clip-path: inset(0 -1em -.3em); }
+}
+@keyframes ak-settle {
+  from { opacity: 0; transform: scale(1.1); clip-path: inset(var(--crop, 4.545%) round var(--corner, var(--radius))); }
+  50% { opacity: 1; }
+  to { clip-path: inset(0 round var(--corner, var(--radius))); }
+}
 
 /* ----------------------------- HEADER ----------------------------- */
 
@@ -318,6 +375,35 @@ a { color: inherit; }
   user-select: none;
 }
 .ak-nav-link:hover { color: var(--accent); }
+.ak-nav-link > span { display: block; }
+.ak-nav-link:nth-child(2) { --i: 1; }
+.ak-nav-link:nth-child(3) { --i: 2; }
+/* Hovered link, pressed tile (mobile menu): a soft light spreads in from the
+ * lower right while the label rolls up and its copy (a text shadow one line
+ * below) takes its place. The label's clip moves against the roll, so its own
+ * line is the window. The link's padding is the light's frame; the negative
+ * margin keeps the label where it was. */
+.ak-nav-link { padding: .4em; margin: -.4em; border-radius: var(--radius); }
+.ak-nav-link, .ak-menu-tile { position: relative; overflow: hidden; isolation: isolate; }
+@media (prefers-reduced-motion: no-preference) {
+  .ak-nav-link::before, .ak-menu-tile::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -100% -50%;
+    background: radial-gradient(closest-side, #e6e6e6 50%, rgba(230, 230, 230, 0));
+    opacity: 0;
+    transform: translate(45%, 55%);
+    transition: transform .5s cubic-bezier(.2, .7, .2, 1), opacity .3s;
+  }
+  .ak-nav-link > span, .ak-menu-tile > span {
+    text-shadow: 0 1.6em;
+    clip-path: inset(0 -1em);
+    transition: transform .5s cubic-bezier(.2, .7, .2, 1), clip-path .5s cubic-bezier(.2, .7, .2, 1);
+  }
+  .ak-nav-link:hover::before, .ak-menu-tile:active::before { opacity: 1; transform: none; }
+  .ak-nav-link:hover > span, .ak-menu-tile:active > span { transform: translateY(-1.6em); clip-path: inset(1.6em -1em -1.6em); }
+}
 .ak-nav-link.is-active {
   font-weight: var(--w-black);
   color: var(--accent);
@@ -422,6 +508,15 @@ a { color: inherit; }
   color: #9a9a9a;
   text-decoration: none;
 }
+/* Opening the menu (js/main.js) uncovers the card while the tiles rise into
+ * place one after another. */
+.ak-menu-tile { -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .ak-menu-tile { animation: ak-tile-in .45s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .ak-menu-tile:nth-child(2) { animation-delay: 60ms; }
+  .ak-menu-tile:nth-child(3) { animation-delay: 120ms; }
+}
+@keyframes ak-tile-in { from { opacity: 0; transform: translateY(32px); } }
 /* 100cqi is the tile inside its 1px borders. */
 .ak-menu-tile > span { font-size: calc((100cqi + 2px) * 18 / 160.37); }
 .ak-menu-tile.is-active {

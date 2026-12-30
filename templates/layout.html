@@ -24,7 +24,15 @@
         } catch (e) {
           html.classList.add('ak-greeted');
         }
-        addEventListener('pageshow', function (e) { if (e.persisted) html.classList.add('ak-greeted'); });
+        addEventListener('pageshow', function (e) {
+          if (!e.persisted) return;
+          html.classList.add('ak-greeted');
+          /* Back or Forward to a page the browser kept: it arrives the same
+           * way as a new one (PAGE ARRIVAL in styles.css). */
+          html.classList.remove('ak-enter');
+          void html.offsetWidth;
+          html.classList.add('ak-enter');
+        });
 
         /* Mark each image once it has arrived (or failed to), so a block can
          * wait for its pictures before it appears (PAGE FADE-IN in styles.css). */
@@ -42,16 +50,25 @@
          * akReveal() runs right after the footer (end of this file), so the
          * page appears without waiting for any other script. */
         if (!('IntersectionObserver' in window)) return;
-        html.classList.add('ak-reveal');
+        html.classList.add('ak-reveal', 'ak-enter');
+        /* .ak-enter lasts as long as the page's arrival (PAGE ARRIVAL). */
+        document.addEventListener('animationend', function (e) {
+          if (e.animationName === 'ak-lift') html.classList.remove('ak-enter');
+        });
         var steps = [];
         for (var i = 0; i <= 25; i++) steps.push(i / 100);
+        /* What the window shows from the start settles unseen under the
+         * arrival's gradient (.is-early), so nothing moves twice. */
+        var first = true;
         var io = new IntersectionObserver(function (entries) {
           entries.forEach(function (e) {
             if (e.intersectionRatio >= .25 || e.intersectionRect.height >= innerHeight / 4) {
               e.target.classList.add('is-seen');
+              if (first) e.target.classList.add('is-early');
               io.unobserve(e.target);
             }
           });
+          first = false;
         }, { threshold: steps, rootMargin: '1000000px 0px 0px 0px' });
         window.akReveal = function (root) {
           /* Tiles that Masonry is about to move (wide windows only) wait until
@@ -116,9 +133,9 @@
           {{icon:list}}
         </button>
         <div class="ak-nav-links">
-          <a class="ak-nav-link{{active_work}}"{{current_work}} href="/" data-nav="work">WORK</a>
-          <a class="ak-nav-link{{active_notes}}"{{current_notes}} href="/blog/" data-nav="notes">NOTES</a>
-          <a class="ak-nav-link{{active_about}}"{{current_about}} href="/about/" data-nav="about">ABOUT</a>
+          <a class="ak-nav-link{{active_work}}"{{current_work}} href="/" data-nav="work"><span>WORK</span></a>
+          <a class="ak-nav-link{{active_notes}}"{{current_notes}} href="/blog/" data-nav="notes"><span>NOTES</span></a>
+          <a class="ak-nav-link{{active_about}}"{{current_about}} href="/about/" data-nav="about"><span>ABOUT</span></a>
         </div>
         <a class="ak-page-title" href="/">{{page_title}}</a>
         {{avatar}}

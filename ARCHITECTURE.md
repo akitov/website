@@ -182,6 +182,13 @@ hidden. Only the tiles of a Masonry grid on wide windows wait a little longer,
 until Masonry has placed them, and never more than 3 seconds. The visit
 tracker loads `async` for the same reason.
 
+Every page arrives the same way (PAGE ARRIVAL in `styles.css`): a grey gradient
+rises over it, then the title and the main image settle. It is plain CSS on the
+new page, 1.1s, or 1.9s and over the header too on the visit's first page. The
+script in the `<head>` only switches it on (`.ak-enter`), also when Back or
+Forward shows a page the browser had kept. Clicks go through it. Without
+JavaScript, or with reduced motion, there is none.
+
 All styling is in `styles.css`.
 
 Pages are prefetched with speculation rules (JSON in a
@@ -397,7 +404,8 @@ At 760px and below the inline nav is replaced by a hamburger button.
 `templates/layout.html` holds both the button (`data-menu-toggle`) and a
 `<nav data-menu hidden>` with WORK, NOTES and ABOUT tiles inside the header
 card, so opening it grows the card and pushes the page down. `js/main.js`
-toggles the nav's `hidden` attribute and `aria-expanded` on the button. It
+toggles the nav's `hidden` attribute and `aria-expanded` on the button, and
+slides the card's edge and the page (350ms; closing plays it back). It
 closes on a tap on a menu link, on Escape (focus returns to the button) and
 when the viewport grows past 760px. Without JavaScript the menu stays closed.
 The tiles are always 170:100, and their labels scale with them (the menu is a

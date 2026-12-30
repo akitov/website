@@ -16,11 +16,30 @@ const menu = document.querySelector('[data-menu]');
 const toggle = document.querySelector('[data-menu-toggle]');
 
 if (menu && toggle) {
+  const header = menu.parentElement;
+  const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+  let moves = [];
+  // The header card opens like a blind and the page glides down with its edge.
+  // Closing plays the same moves back; the menu is hidden once they are done.
   const setOpen = (open) => {
-    menu.hidden = !open;
+    if (open === isOpen()) return;
     toggle.setAttribute('aria-expanded', String(open));
+    if (!header.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      menu.hidden = !open;
+      return;
+    }
+    if (!open || moves[0]?.playState === 'running') return moves.forEach((m) => m.reverse());
+    menu.hidden = false;
+    const h = menu.offsetHeight;
+    const timing = { duration: 350, easing: 'cubic-bezier(.4, 0, .2, 1)' };
+    moves = Array.from(document.querySelectorAll('.ak-header ~ *'), (el) =>
+      el.animate({ transform: [`translateY(${-h}px)`, 'none'] }, timing));
+    moves.unshift(header.animate({ clipPath: [`inset(-8px -8px ${h}px)`, 'inset(-8px)'] }, timing));
+    moves[0].onfinish = () => { menu.hidden = !isOpen(); };
   };
-  toggle.addEventListener('click', () => setOpen(menu.hidden));
+  toggle.addEventListener('click', () => setOpen(!isOpen()));
+  // iOS shows a link's pressed state only where something listens for touches.
+  menu.addEventListener('touchstart', () => {}, { passive: true });
   // Close when a menu link is tapped (also covers links to the current page).
   menu.addEventListener('click', (e) => e.target.closest('a') && setOpen(false));
   document.addEventListener('keydown', (e) => {
