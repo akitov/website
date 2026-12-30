@@ -18,8 +18,13 @@ export async function startMasonry(grid, options) {
   try {
     if (window.matchMedia(MOBILE_QUERY).matches) return null;
     await load('/js/vendor/masonry.pkgd.min.js');
+    // Masonry takes the tiles out of the flow before it sets the grid's height.
+    // Hold the height meanwhile, or the page is short for a moment and Firefox
+    // loses the scroll position it has just restored (Back).
+    grid.style.minHeight = `${grid.offsetHeight}px`;
     grid.classList.add('is-masonry');
     const masonry = new window.Masonry(grid, { percentPosition: true, transitionDuration: 0, ...options });
+    grid.style.minHeight = '';
     // The HTML reserves each picture's height; this covers one without a size.
     grid.addEventListener('load', () => masonry.layout(), true);
     // Text reflows when the web font swaps in; re-measure the tiles then.
@@ -27,6 +32,7 @@ export async function startMasonry(grid, options) {
     return masonry;
   } catch {
     grid.classList.remove('is-masonry');
+    grid.style.minHeight = '';
     return null;
   } finally {
     window.akReveal?.(grid);
