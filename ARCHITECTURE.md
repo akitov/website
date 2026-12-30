@@ -439,8 +439,8 @@ longer one wraps.
 The title and the line under it are one component too: `hero()` in
 `scripts/build.mjs` writes it at the top of `<main>` on blog posts and
 project pages, and `.ak-hero` in `styles.css` styles it. Both pages get the
-same subtitle size and the same space above (from prev / next) and between;
-a project's title is 10% larger than a post's. Below it (to the content) project pages get 5px more: their
+same subtitle size and the same space between; a project's title is 10% larger
+than a post's, and the visible gap above it (from prev / next) 10% smaller. Below it (to the content) project pages get 5px more: their
 short heroes made the same gap look tighter. On quote posts the quote is the title
 (italic, with About Beige's quote marks) and the author, after a feather, is
 the subtitle.
