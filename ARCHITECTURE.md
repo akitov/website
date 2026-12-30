@@ -182,14 +182,14 @@ hidden. Only the tiles of a Masonry grid on wide windows wait a little longer,
 until Masonry has placed them, and never more than 3 seconds. The visit
 tracker loads `async` for the same reason.
 
-Every page arrives the same way (PAGE ARRIVAL in `styles.css`): a grey gradient
-rises over it, then the title, the subtitle and the main image settle. It is plain CSS on the
-new page, 1.1s, or 1.9s and over the header too on the visit's first page. The
-script in the `<head>` only switches it on (`.ak-enter`), also when Back or
-Forward shows a page the browser had kept. It also draws five random values each
-time (`shape()`), so the gradient leans, bends and swells differently on every
-arrival (`.ak-fluid`; `--fluid` is the amount). Clicks go through it. Without
-JavaScript, or with reduced motion, there is none.
+Every page arrives the same way (PAGE ARRIVAL in `styles.css`): it fades in from
+the page's own background colour while the title, then the subtitle, slide up
+and the main image settles. On the visit's first page this takes 1.9s and
+includes the header, whose menu labels slide up last; after that it takes 1.1s
+and the header stands still. It is plain CSS; the script in the `<head>` only
+switches it on (`.ak-enter`), also when Back or Forward shows a page the browser
+had kept, and off when it is over. Clicks work meanwhile. Without JavaScript, or
+with reduced motion, there is none.
 
 All styling is in `styles.css`.
 
