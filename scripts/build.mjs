@@ -313,6 +313,9 @@ const markdown = (src) => marked.parse(src).replace(/<p>\s*(<figure class="ak-fi
  * weight the element is set in, read from the weight tokens in styles.css.
  * scripts/font-metrics.py writes the table. */
 const SIDE_BEARINGS = JSON.parse(readFileSync(path.join(ROOT, 'scripts', 'vendor', 'about-beige', 'side-bearings.json'), 'utf8'));
+// The "ak" logo as it leaves the header (see `avatar`): inline, so it is there at once.
+const LEAVING_LOGO = readFileSync(path.join(ROOT, 'assets', 'favicon', 'icon.svg'), 'utf8').trim()
+  .replace('<svg ', '<svg class="ak-avatar-out ak-logo" aria-hidden="true" ');
 const STYLES = readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 function bearingsAt(token) {
   const m = STYLES.match(new RegExp(`--w-${token}:\\s*([^;]+);`));
@@ -444,11 +447,13 @@ function page({ url, title, description, image, nav, main, scripts = '', stylesh
     page_title: url === '/'
       ? `<span class="ak-title-greet">Welcome 👋</span><span class="ak-title-name">${esc(SITE_NAME)}</span>`
       : esc(SITE_NAME),
-    // Header right: the profile photo linking to /about/. On /about/ (which
-    // shows the photo itself) the "ak" logo has its place, size and link.
+    // Header right, linking to /about/: the profile photo, or on /about/
+    // (which shows the photo itself) the "ak" logo. Each comes with the other
+    // one, which slides out first when the page before had it (PAGE ARRIVAL
+    // in styles.css).
     avatar: nav === 'about'
-      ? '<a href="/about/" class="ak-avatar is-logo" aria-label="About" aria-current="page"><img src="/assets/favicon/icon.svg" width="44" height="44" alt="Alexander Kitov" /></a>'
-      : `<a href="/about/" class="ak-avatar" aria-label="About">${picture('/assets/profile.jpg', '44px', '<img src="/assets/profile.jpg" width="378" height="378" alt="Alexander Kitov" />')}</a>`,
+      ? `<a href="/about/" class="ak-avatar is-logo" aria-label="About" aria-current="page"><img class="ak-logo" src="/assets/favicon/icon.svg" width="44" height="44" alt="Alexander Kitov" />${picture('/assets/profile.jpg', '44px', '<img class="ak-avatar-out" src="/assets/profile.jpg" alt="" aria-hidden="true" decoding="sync" />')}</a>`
+      : `<a href="/about/" class="ak-avatar" aria-label="About">${picture('/assets/profile.jpg', '44px', '<img src="/assets/profile.jpg" width="378" height="378" alt="Alexander Kitov" />')}${LEAVING_LOGO}</a>`,
     // Footer ©: the build year; js/main.js updates it in the browser.
     year: String(new Date().getFullYear()),
   };

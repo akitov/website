@@ -15,18 +15,26 @@
     <script>
       /* Header title on the home page: "Welcome 👋" when it's the first page
        * of the visit (this tab), "Alexander Kitov" on every page after,
-       * including a reload or Back to it (.ak-greeted, see styles.css). */
+       * including a reload or Back to it (.ak-greeted, see styles.css). The
+       * tab remembers the last page's address: .ak-swap means that only one of
+       * the two is About, so the header's photo and logo change places. */
       (function () {
         var html = document.documentElement;
-        try {
-          if (sessionStorage.getItem('ak-greeted')) html.classList.add('ak-greeted');
-          sessionStorage.setItem('ak-greeted', '1');
-        } catch (e) {
-          html.classList.add('ak-greeted');
+        function greet() {
+          try {
+            var last = sessionStorage.getItem('ak-greeted');
+            html.classList.toggle('ak-greeted', !!last);
+            var here = location.pathname;
+            html.classList.toggle('ak-swap', !!last && (last === '/about/') !== (here === '/about/'));
+            sessionStorage.setItem('ak-greeted', here);
+          } catch (e) {
+            html.classList.add('ak-greeted');
+          }
         }
+        greet();
         addEventListener('pageshow', function (e) {
           if (!e.persisted) return;
-          html.classList.add('ak-greeted');
+          greet();
           /* Back or Forward to a page the browser kept: it arrives the same
            * way as a new one (PAGE ARRIVAL in styles.css). */
           html.classList.remove('ak-enter');
@@ -54,6 +62,10 @@
         /* .ak-enter lasts as long as the page's arrival (PAGE ARRIVAL). */
         document.addEventListener('animationend', function (e) {
           if (e.animationName === 'ak-clear') html.classList.remove('ak-enter');
+        });
+        /* No swap if the old photo isn't there at once. */
+        document.addEventListener('animationstart', function (e) {
+          if (e.target.matches('img.ak-avatar-out:not(.is-in)')) html.classList.remove('ak-swap');
         });
         var steps = [];
         for (var i = 0; i <= 25; i++) steps.push(i / 100);

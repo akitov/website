@@ -222,8 +222,8 @@ a { color: inherit; }
    * random() drops this rule, and the page fades in as one. Some groups are
    * split further: the grids into their tiles and cards; a post's body into
    * its sidebar and its categories; a project into its title and its
-   * sidebar. The footer is one group. */
-  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner),
+   * sidebar. The footer is one group. About's photo only has PAGE ARRIVAL. */
+  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner, .ak-about-photo),
   .ak-work-tile, .ak-post-grid-item,
   .ak-post-side, .ak-post-cats,
   .ak-project-inner > :not(.ak-project-rows, .ak-project-body-wrap), .ak-project-side, .ak-project-disclaimer,
@@ -240,7 +240,7 @@ a { color: inherit; }
   :is(.ak-project-gallery, .ak-project-images) > :is(img, video) {
     animation: ak-fade-in 1s ease backwards, ak-rise 1.1s cubic-bezier(.16, .84, .24, 1) backwards;
   }
-  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner),
+  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner, .ak-about-photo),
   .ak-work-tile, .ak-post-grid-item,
   .ak-post-side, .ak-post-cats,
   .ak-project-inner > :not(.ak-project-rows, .ak-project-body-wrap), .ak-project-side, .ak-project-disclaimer,
@@ -277,8 +277,8 @@ a { color: inherit; }
  * image fades in a little enlarged and settles. A post without an image has its
  * details box there instead. The header stands still above the sheet, except on
  * the visit's first page: there the sheet covers it too, everything is slower,
- * and the menu's labels slide up last. On About the header's logo slides up
- * every time: with the title, or after the labels.
+ * and the menu's labels slide up last. The small photo in the header and
+ * About's logo take turns, see below.
  * --arrive is the whole length, the sheet is gone after a third of it. The
  * script in the page's head sets .ak-enter and takes it off when the sheet's
  * animation ends (--arrive), so nothing may end later. Clicks go through it. */
@@ -302,10 +302,18 @@ a { color: inherit; }
   .ak-enter .ak-project-page .ak-hero p { animation-delay: calc(.3 * var(--arrive) + 70ms); } /* one-liners: a touch later, to be seen after the title */
   .ak-enter :is(.ak-project-cover, .ak-side-box, .ak-work-tile, .ak-post-grid-item) img,
   .ak-enter .ak-about-photo { animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
+  .ak-enter .ak-about-photo { --crop: -5%; --edge: -5%; } /* room for its shadow */
   .ak-enter .ak-project-cover { --corner: 0px; }
   .ak-enter .ak-side-box:not(:has(img)) { --crop: -5%; animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
-  .ak-enter .is-logo img { animation: ak-slide-up 500ms var(--settle) calc(.24 * var(--arrive)) backwards; } /* with the title */
-  .ak-enter:not(.ak-greeted) :is(.ak-nav-link > span, .is-logo img) {
+  /* The header's small photo and, on About, the logo: coming from the one to
+   * the other (.ak-swap), the old one is still there in the first frame and
+   * slides out in 200ms, the photo upwards, the logo downwards. Then the new
+   * one slides in, the way it leaves; the photo in About's content also starts
+   * after the 200ms. The logo slides in on every arrival at About. */
+  .ak-enter.ak-swap .ak-avatar { border-radius: 0; }
+  .ak-enter.ak-swap .ak-avatar img, .ak-enter .is-logo .ak-logo { animation: var(--slide) 500ms var(--settle) calc(.24 * var(--arrive)) backwards; }
+  .ak-enter.ak-swap .ak-avatar .ak-avatar-out { display: block; animation: var(--slide) 200ms ease-out reverse forwards; }
+  .ak-enter:not(.ak-greeted) :is(.ak-nav-link > span, .is-logo .ak-logo) {
     animation: ak-slide-up 500ms var(--settle) calc(700ms + var(--i, 0) * 70ms) backwards;
   }
 }
@@ -313,16 +321,17 @@ a { color: inherit; }
   from, 15% { opacity: 1; animation-timing-function: ease-in-out; }
   32%, to { opacity: 0; }
 }
-/* In both, the clip moves against the transform, so the element's own box is
- * the window it moves in. */
+/* In up and settle, the clip moves against the transform, so the element's own
+ * box is the window it moves in. */
 @keyframes ak-slide-up {
   from { transform: translateY(100%); clip-path: inset(0 -1em 100%); }
   to { clip-path: inset(0 -1em -.3em); }
 }
+@keyframes ak-slide-down { from { transform: translateY(-100%); } }
 @keyframes ak-settle {
   from { opacity: 0; transform: scale(1.1); clip-path: inset(var(--crop, 4.545%) round var(--corner, var(--radius))); }
   50% { opacity: 1; }
-  to { clip-path: inset(0 round var(--corner, var(--radius))); }
+  to { clip-path: inset(var(--edge, 0) round var(--corner, var(--radius))); }
 }
 
 /* ----------------------------- HEADER ----------------------------- */
@@ -435,15 +444,18 @@ a { color: inherit; }
   margin-bottom: clamp(-1.5px, calc(-1.5 * var(--tp)), 0px);
   border-radius: 50%;
   overflow: hidden;
+  position: relative;
   flex-shrink: 0;
   z-index: 1;
 }
-.ak-avatar img { width: 100%; height: 100%; object-fit: cover; }
-/* The "ak" logo on About: three quarters of the photo's box, 1px above its
+.ak-avatar img { --slide: ak-slide-down; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+/* The "ak" logo, on About: three quarters of the photo's box, 1px above its
  * middle, as only the k is tall. No circle, it would cut the letters. --i: on
  * the visit's first page it slides up right after the menu's labels. */
 .ak-avatar.is-logo { --i: 3; border-radius: 0; }
-.ak-avatar.is-logo img { width: 75%; height: 75%; margin: calc(12.5% - 1px) 12.5%; }
+.ak-avatar .ak-logo { --slide: ak-slide-up; width: 75%; height: 75%; margin: calc(12.5% - 1px) 12.5%; border-radius: 0; }
+/* The other one of the two, only while it leaves (PAGE ARRIVAL). */
+.ak-avatar-out { display: none; position: absolute; inset: 0; pointer-events: none; }
 
 /* Hamburger, mobile only: just the three lines; the button only shows when
  * pressed or while the menu is open. Its box is as tall as the photo on the
