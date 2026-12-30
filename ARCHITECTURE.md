@@ -371,7 +371,8 @@ Other shared tokens:
   phones, 23.5 on desktop).
 - `--fs-tile-meta`, `--fs-tile-copy`, `--lh-tile-copy`: the notes tiles'
   details line, and the excerpt and its Read More (12 and 14px on phones).
-- `--avatar`: the header photo (44px on phones, 42px from 768). The phone
+- `--avatar`: the header photo (44px on phones, 42px from 768); on About, which
+  shows the photo itself, the "ak" logo (`assets/favicon/icon.svg`). The phone
   hamburger button takes its height, so the two always line up.
 - `--fs-prevnext`, `--prevnext-chevron`, `--prevnext-top`: the prev / next
   links' label size (never below 12px), chevron size and distance below the

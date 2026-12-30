@@ -445,10 +445,9 @@ function page({ url, title, description, image, nav, main, scripts = '', stylesh
       ? `<span class="ak-title-greet">Welcome 👋</span><span class="ak-title-name">${esc(SITE_NAME)}</span>`
       : esc(SITE_NAME),
     // Header right: the profile photo linking to /about/. On /about/ (which
-    // shows the photo itself) the spot stays empty, at the photo's size so
-    // the header keeps its height.
+    // shows the photo itself) the "ak" logo has its place, size and link.
     avatar: nav === 'about'
-      ? '<span class="ak-avatar" aria-hidden="true"></span>'
+      ? '<a href="/about/" class="ak-avatar is-logo" aria-label="About" aria-current="page"><img src="/assets/favicon/icon.svg" width="44" height="44" alt="Alexander Kitov" /></a>'
       : `<a href="/about/" class="ak-avatar" aria-label="About">${picture('/assets/profile.jpg', '44px', '<img src="/assets/profile.jpg" width="378" height="378" alt="Alexander Kitov" />')}</a>`,
     // Footer ©: the build year; js/main.js updates it in the browser.
     year: String(new Date().getFullYear()),
