@@ -449,7 +449,7 @@ function page({ url, title, description, image, nav, main, scripts = '', stylesh
       : esc(SITE_NAME),
     // Header right, linking to /about/: the profile photo, or on /about/
     // (which shows the photo itself) the "ak" logo. Each comes with the other
-    // one, which slides out first when the page before had it (PAGE ARRIVAL
+    // one, which leaves first when the page before had it (PAGE ARRIVAL
     // in styles.css).
     avatar: nav === 'about'
       ? `<a href="/about/" class="ak-avatar is-logo" aria-label="About" aria-current="page"><img class="ak-logo" src="/assets/favicon/icon.svg" width="44" height="44" alt="Alexander Kitov" />${picture('/assets/profile.jpg', '44px', '<img class="ak-avatar-out" src="/assets/profile.jpg" alt="" aria-hidden="true" decoding="sync" />')}</a>`

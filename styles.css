@@ -307,12 +307,12 @@ a { color: inherit; }
   .ak-enter .ak-side-box:not(:has(img)) { --crop: -5%; animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
   /* The header's small photo and, on About, the logo: coming from the one to
    * the other (.ak-swap), the old one is still there in the first frame and
-   * slides out in 200ms, the photo upwards, the logo downwards. Then the new
-   * one slides in, the way it leaves; the photo in About's content also starts
+   * leaves in 200ms, then the new one comes: the photo fades, the logo slides
+   * out downwards and in from below. The photo in About's content also starts
    * after the 200ms. The logo slides in on every arrival at About. */
   .ak-enter.ak-swap .ak-avatar { border-radius: 0; }
-  .ak-enter.ak-swap .ak-avatar img, .ak-enter .is-logo .ak-logo { animation: var(--slide) 500ms var(--settle) calc(.24 * var(--arrive)) backwards; }
-  .ak-enter.ak-swap .ak-avatar .ak-avatar-out { display: block; animation: var(--slide) 200ms ease-out reverse forwards; }
+  .ak-enter.ak-swap .ak-avatar img, .ak-enter .is-logo .ak-logo { animation: var(--turn) 500ms var(--settle) calc(.24 * var(--arrive)) backwards; }
+  .ak-enter.ak-swap .ak-avatar .ak-avatar-out { display: block; animation: var(--turn) 200ms ease-out reverse forwards; }
   .ak-enter:not(.ak-greeted) :is(.ak-nav-link > span, .is-logo .ak-logo) {
     animation: ak-slide-up 500ms var(--settle) calc(700ms + var(--i, 0) * 70ms) backwards;
   }
@@ -327,7 +327,6 @@ a { color: inherit; }
   from { transform: translateY(100%); clip-path: inset(0 -1em 100%); }
   to { clip-path: inset(0 -1em -.3em); }
 }
-@keyframes ak-slide-down { from { transform: translateY(-100%); } }
 @keyframes ak-settle {
   from { opacity: 0; transform: scale(1.1); clip-path: inset(var(--crop, 4.545%) round var(--corner, var(--radius))); }
   50% { opacity: 1; }
@@ -448,12 +447,12 @@ a { color: inherit; }
   flex-shrink: 0;
   z-index: 1;
 }
-.ak-avatar img { --slide: ak-slide-down; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.ak-avatar img { --turn: ak-fade-in; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 /* The "ak" logo, on About: three quarters of the photo's box, 1px above its
  * middle, as only the k is tall. No circle, it would cut the letters. --i: on
  * the visit's first page it slides up right after the menu's labels. */
 .ak-avatar.is-logo { --i: 3; border-radius: 0; }
-.ak-avatar .ak-logo { --slide: ak-slide-up; width: 75%; height: 75%; margin: calc(12.5% - 1px) 12.5%; border-radius: 0; }
+.ak-avatar .ak-logo { --turn: ak-slide-up; width: 75%; height: 75%; margin: calc(12.5% - 1px) 12.5%; border-radius: 0; }
 /* The other one of the two, only while it leaves (PAGE ARRIVAL). */
 .ak-avatar-out { display: none; position: absolute; inset: 0; pointer-events: none; }
 
