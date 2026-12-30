@@ -186,7 +186,8 @@ Every page arrives the same way (PAGE ARRIVAL in `styles.css`): it fades in from
 the page's own background colour while the title, then the subtitle, slide up
 and the main image settles. On the visit's first page this takes 1.9s and
 includes the header, whose menu labels slide up last; after that it takes 1.1s
-and the header stands still. It is plain CSS; the script in the `<head>` only
+and the header stands still, except for the "ak" logo on About, which slides up
+every time. It is plain CSS; the script in the `<head>` only
 switches it on (`.ak-enter`), also when Back or Forward shows a page the browser
 had kept, and off when it is over. Clicks work meanwhile. Without JavaScript, or
 with reduced motion, there is none.

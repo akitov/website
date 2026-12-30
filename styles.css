@@ -277,7 +277,8 @@ a { color: inherit; }
  * image fades in a little enlarged and settles. A post without an image has its
  * details box there instead. The header stands still above the sheet, except on
  * the visit's first page: there the sheet covers it too, everything is slower,
- * and the menu's labels slide up last.
+ * and the menu's labels slide up last. On About the header's logo slides up
+ * every time: with the title, or after the labels.
  * --arrive is the whole length, the sheet is gone after a third of it. The
  * script in the page's head sets .ak-enter and takes it off when the sheet's
  * animation ends (--arrive), so nothing may end later. Clicks go through it. */
@@ -303,7 +304,8 @@ a { color: inherit; }
   .ak-enter .ak-about-photo { animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
   .ak-enter .ak-project-cover { --corner: 0px; }
   .ak-enter .ak-side-box:not(:has(img)) { --crop: -5%; animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
-  .ak-enter:not(.ak-greeted) .ak-nav-link > span {
+  .ak-enter .is-logo img { animation: ak-slide-up 500ms var(--settle) calc(.24 * var(--arrive)) backwards; } /* with the title */
+  .ak-enter:not(.ak-greeted) :is(.ak-nav-link > span, .is-logo img) {
     animation: ak-slide-up 500ms var(--settle) calc(700ms + var(--i, 0) * 70ms) backwards;
   }
 }
@@ -437,10 +439,11 @@ a { color: inherit; }
   z-index: 1;
 }
 .ak-avatar img { width: 100%; height: 100%; object-fit: cover; }
-/* The "ak" logo on About: a circle would cut the k's foot, and as only the k is
- * tall, the letters look centred 1px higher. */
-.ak-avatar.is-logo { border-radius: 0; }
-.ak-avatar.is-logo img { transform: translateY(-1px); }
+/* The "ak" logo on About: three quarters of the photo's box, 1px above its
+ * middle, as only the k is tall. No circle, it would cut the letters. --i: on
+ * the visit's first page it slides up right after the menu's labels. */
+.ak-avatar.is-logo { --i: 3; border-radius: 0; }
+.ak-avatar.is-logo img { width: 75%; height: 75%; margin: calc(12.5% - 1px) 12.5%; }
 
 /* Hamburger, mobile only: just the three lines; the button only shows when
  * pressed or while the menu is open. Its box is as tall as the photo on the
