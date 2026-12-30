@@ -38,6 +38,7 @@
           try { sessionStorage.setItem('ak-shape', JSON.stringify(now)); } catch (e) {}
           ['--lead', '--r1', '--r2', '--r3', '--r4'].forEach(function (name, i) { html.style.setProperty(name, now[i].toFixed(3)); });
         }
+        window.akShape = shape; /* For review only: js/gradient-switch.js. */
         addEventListener('pageshow', function (e) {
           if (!e.persisted) return;
           html.classList.add('ak-greeted');
@@ -100,6 +101,7 @@
         };
       })();
     </script>
+    <script src="/js/gradient-switch.js"></script><!-- For review only: see the file. -->
     <!-- The browser fetches the HTML of a same-site link when the pointer rests on it or presses it. -->
     <script type="speculationrules">
       {
