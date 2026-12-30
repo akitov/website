@@ -3,7 +3,7 @@ type: event
 updated: 07.01.2013
 category: Life
 title: Speaker at TEDxBG 2012
-subtitle: Coworking started to gain intertia and our team was invited to speak on TEDxBG and present a couple of stories which origin in coworking spaces of the betahaus | network.
+subtitle: Coworking started to gain inertia and our team was invited to speak on TEDxBG and present a couple of stories which originate in coworking spaces of the betahaus | network.
 description: How betahaus Sofia was invited to present coworking at TEDxBG 2012, and how the talk came together the night before.
 images: [tedx-stage.jpg]
 source: http://tedxbg.org/
