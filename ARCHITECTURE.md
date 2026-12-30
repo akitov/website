@@ -183,7 +183,7 @@ until Masonry has placed them, and never more than 3 seconds. The visit
 tracker loads `async` for the same reason.
 
 Every page arrives the same way (PAGE ARRIVAL in `styles.css`): a grey gradient
-rises over it, then the title and the main image settle. It is plain CSS on the
+rises over it, then the title, the subtitle and the main image settle. It is plain CSS on the
 new page, 1.1s, or 1.9s and over the header too on the visit's first page. The
 script in the `<head>` only switches it on (`.ak-enter`), also when Back or
 Forward shows a page the browser had kept. It also draws five random values each

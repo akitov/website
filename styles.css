@@ -273,8 +273,9 @@ a { color: inherit; }
 
 /* Every page arrives the same way, also on Back and Forward: a soft, curved
  * gradient in the page's greys rises from the bottom corners and uncovers the
- * page; the title slides up out of its own line; the main image fades in a
- * little enlarged and settles. A post without an image has its details box
+ * page; the title slides up out of its own line, and right after it the
+ * subtitle, as the menu's labels do; the main image fades in a little enlarged
+ * and settles. A post without an image has its details box
  * there instead. The header stands still above the gradient, except on the
  * visit's first page: there the gradient covers it too, everything is slower,
  * and the menu's labels slide up last.
@@ -301,6 +302,7 @@ a { color: inherit; }
   }
   .ak-enter.ak-greeted .ak-header { position: relative; z-index: 3; }
   .ak-enter main h1 { animation: ak-slide-up calc(.4 * var(--arrive)) var(--settle) calc(.24 * var(--arrive)) backwards; }
+  .ak-enter .ak-hero p { animation: ak-slide-up 500ms var(--settle) calc(.3 * var(--arrive)) backwards; }
   .ak-enter :is(.ak-project-cover, .ak-side-box, .ak-work-tile, .ak-post-grid-item) img,
   .ak-enter .ak-about-photo { animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
   .ak-enter .ak-project-cover { --corner: 0px; }
@@ -440,15 +442,13 @@ a { color: inherit; }
 .ak-nav-link > span { display: block; }
 .ak-nav-link:nth-child(2) { --i: 1; }
 .ak-nav-link:nth-child(3) { --i: 2; }
-/* Hovered link, pressed tile (mobile menu): a soft light spreads in from the
- * lower right while the label rolls up and its copy (a text shadow one line
- * below) takes its place. The label's clip moves against the roll, so its own
- * line is the window. The link's padding is the light's frame; the negative
- * margin keeps the label where it was. */
-.ak-nav-link { padding: .4em; margin: -.4em; border-radius: var(--radius); }
-.ak-nav-link, .ak-menu-tile { position: relative; overflow: hidden; isolation: isolate; }
+/* Hovered link, pressed tile (mobile menu): the label rolls up and its copy (a
+ * text shadow one line below) takes its place. The label's clip moves against
+ * the roll, so its own line is the window. On the tile a soft light also
+ * spreads in from the lower right. */
+.ak-menu-tile { position: relative; overflow: hidden; isolation: isolate; }
 @media (prefers-reduced-motion: no-preference) {
-  .ak-nav-link::before, .ak-menu-tile::before {
+  .ak-menu-tile::before {
     content: "";
     position: absolute;
     z-index: -1;
@@ -463,7 +463,7 @@ a { color: inherit; }
     clip-path: inset(0 -1em);
     transition: transform .5s cubic-bezier(.2, .7, .2, 1), clip-path .5s cubic-bezier(.2, .7, .2, 1);
   }
-  .ak-nav-link:hover::before, .ak-menu-tile:active::before { opacity: 1; transform: none; }
+  .ak-menu-tile:active::before { opacity: 1; transform: none; }
   .ak-nav-link:hover > span, .ak-menu-tile:active > span { transform: translateY(-1.6em); clip-path: inset(1.6em -1em -1.6em); }
 }
 .ak-nav-link.is-active {
