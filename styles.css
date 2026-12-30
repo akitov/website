@@ -325,49 +325,6 @@ a { color: inherit; }
   to { clip-path: inset(0 round var(--corner, var(--radius))); }
 }
 
-/* --- The flood: an alternative to the grey gradient above ---
- * On when <html> has data-gradient; the value picks the colour. The page starts
- * covered in its own grey. The colour rises from the bottom corners along a
- * deep curve, which flattens on the way until the whole window is that colour;
- * then it fades out over the new page while the title and main image settle.
- * It is one tall layer that only slides up, widens a little and fades. Its
- * numbers are fitted to the movement on icomat.co.uk (within 5% opacity). The
- * ten steps make the blend smooth at both ends (smoothstep). */
-@media screen and (prefers-reduced-motion: no-preference) {
-  [data-gradient="1"] { --flood: var(--text); }
-  [data-gradient="2"] { --flood: var(--text-3); }
-  [data-gradient="3"] { --flood: var(--accent); }
-  .ak-enter.ak-greeted[data-gradient] { --arrive: 1200ms; }
-  .ak-enter[data-gradient] { --settle: cubic-bezier(.35, 0, .2, 1); }
-  .ak-enter[data-gradient] body::before {
-    height: 437vh;
-    background: var(--flood) radial-gradient(103.5% 479vh at 50% -141vh,
-      #ededed 62.5%, rgba(237, 237, 237, .972) 66.25%, rgba(237, 237, 237, .896) 70%,
-      rgba(237, 237, 237, .784) 73.75%, rgba(237, 237, 237, .648) 77.5%, rgba(237, 237, 237, .5) 81.25%,
-      rgba(237, 237, 237, .352) 85%, rgba(237, 237, 237, .216) 88.75%, rgba(237, 237, 237, .104) 92.5%,
-      rgba(237, 237, 237, .028) 96.25%, rgba(237, 237, 237, 0));
-    opacity: 0;
-    animation-name: ak-flood;
-  }
-  .ak-enter[data-gradient] main h1 { animation-duration: calc(.46 * var(--arrive)); animation-delay: calc(.52 * var(--arrive)); }
-  .ak-enter[data-gradient] :is(.ak-project-cover, .ak-side-box, .ak-work-tile, .ak-post-grid-item) img,
-  .ak-enter[data-gradient] .ak-about-photo,
-  .ak-enter[data-gradient] .ak-side-box:not(:has(img)) {
-    animation: ak-flood-settle calc(.48 * var(--arrive)) var(--settle) calc(.52 * var(--arrive)) backwards;
-  }
-  .ak-enter[data-gradient]:not(.ak-greeted) .ak-nav-link > span { animation-delay: calc(1200ms + var(--i, 0) * 70ms); }
-}
-@keyframes ak-flood {
-  from { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.2, .05, .6, .4); }
-  40% { opacity: 1; transform: translateY(-77%) scaleX(1.1); animation-timing-function: cubic-bezier(.11, 0, .5, 0); }
-  80%, to { opacity: 0; transform: translateY(-77%) scaleX(1.1); }
-}
-/* ak-settle without its fade: the colour fades off the image instead. */
-@keyframes ak-flood-settle {
-  from { transform: scale(1.1); clip-path: inset(var(--crop, 4.545%) round var(--corner, var(--radius))); }
-  to { clip-path: inset(0 round var(--corner, var(--radius))); }
-}
-
 /* ----------------------------- HEADER ----------------------------- */
 
 .ak-header,

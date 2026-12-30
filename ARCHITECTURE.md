@@ -189,11 +189,6 @@ script in the `<head>` only switches it on (`.ak-enter`), also when Back or
 Forward shows a page the browser had kept. Clicks go through it. Without
 JavaScript, or with reduced motion, there is none.
 
-There is a second gradient, off by default ("The flood" in the same section):
-with `data-gradient="1"`, `"2"` or `"3"` on `<html>`, near-black, dark grey or
-red rises until it fills the window, then fades out over the new page (1.2s; 1.9s
-on the first page). Its movement follows icomat.co.uk.
-
 All styling is in `styles.css`.
 
 Pages are prefetched with speculation rules (JSON in a
