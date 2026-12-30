@@ -303,6 +303,7 @@ a { color: inherit; }
   .ak-enter.ak-greeted .ak-header { position: relative; z-index: 3; }
   .ak-enter main h1 { animation: ak-slide-up calc(.4 * var(--arrive)) var(--settle) calc(.24 * var(--arrive)) backwards; }
   .ak-enter .ak-hero p { animation: ak-slide-up 500ms var(--settle) calc(.3 * var(--arrive)) backwards; }
+  .ak-enter .ak-project-page .ak-hero p { animation-delay: calc(.3 * var(--arrive) + 70ms); } /* one-liners: a touch later, to be seen after the title */
   .ak-enter :is(.ak-project-cover, .ak-side-box, .ak-work-tile, .ak-post-grid-item) img,
   .ak-enter .ak-about-photo { animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
   .ak-enter .ak-project-cover { --corner: 0px; }
