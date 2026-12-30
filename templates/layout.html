@@ -53,7 +53,7 @@
         html.classList.add('ak-reveal', 'ak-enter');
         /* .ak-enter lasts as long as the page's arrival (PAGE ARRIVAL). */
         document.addEventListener('animationend', function (e) {
-          if (e.animationName === 'ak-lift') html.classList.remove('ak-enter');
+          if (e.animationName === 'ak-lift' || e.animationName === 'ak-flood') html.classList.remove('ak-enter');
         });
         var steps = [];
         for (var i = 0; i <= 25; i++) steps.push(i / 100);
