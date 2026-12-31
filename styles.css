@@ -1942,13 +1942,14 @@ h1, h2, h3, h4, h5, h6 {
    * previewed set matches js/next.js: a project shows its title and cover; a
    * post its title and sidebar box, plus (desktop only) the start of the body. */
   :root:is(.ak-measuring, .ak-continue) .ak-header ~ main
-    :is(.ak-hero, .ak-project-cover, .ak-project-main > img, .ak-post-side) { animation: none; }
+    :is(.ak-hero, .ak-project-cover, .ak-project-main > img, .ak-post-side,
+        .ak-carried, .ak-carried > li) { animation: none; }
+  /* A list box has no reveal of its own (only its items do), so a non-carried
+   * list would stay visible; hide it until an item is revealed after the glide,
+   * so no extra block flashes. */
+  .ak-continue .ak-header ~ main .ak-post-part > :is(ol, ul):not(.ak-carried):not(:has(.is-seen)) { opacity: 0; }
   .ak-continue.is-headless .ak-header,
   .ak-continue .ak-prevnext { animation: ak-fade-in 400ms ease-out 450ms backwards; }
-}
-/* Desktop posts also preview the start of the body (up to ~half the sidebar). */
-@media screen and (prefers-reduced-motion: no-preference) and (min-width: 761px) {
-  :root:is(.ak-measuring, .ak-continue) .ak-post-page .ak-post-part:first-child > * { animation: none; }
 }
 @keyframes ak-glide { from { transform: translateY(var(--from, 0px)); } }
 

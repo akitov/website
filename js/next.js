@@ -53,8 +53,11 @@ function init(restored) {
   // (re-run on resize/rotate): on the phone layout a post shows nothing past
   // the sidebar box; on desktop, whole body blocks until they cover about half
   // the sidebar's height, stopping before the next heading. Projects carry no
-  // body here at all (built that way), so this only trims posts.
+  // body here at all (built that way), so this only trims posts. shownBlocks is
+  // how many body blocks are left visible, so the next page carries the same.
+  let shownBlocks = 0;
   function trim() {
+    shownBlocks = 0;
     const bodyEl = box.querySelector('.ak-post-body');
     if (bodyEl) bodyEl.style.display = phone() ? 'none' : '';
     if (!bodyEl || phone()) return;
@@ -67,6 +70,7 @@ function init(restored) {
     let covered = false;
     for (const el of blocks) {
       if (covered) { el.style.display = 'none'; continue; }
+      shownBlocks++;
       if (el.getBoundingClientRect().bottom - top >= limit) covered = true; // keep this one, drop the rest
     }
   }
@@ -153,6 +157,7 @@ function init(restored) {
         path: new URL(href, location.href).pathname,
         top: preHero ? Math.round(preHero.getBoundingClientRect().top) : 0,
         header: header ? header.getBoundingClientRect().bottom > 0 : false,
+        blocks: shownBlocks, // body blocks the preview showed; the next page carries the same
       }));
     } catch (e) { /* no storage: the next page just arrives like any other */ }
     location.href = href;

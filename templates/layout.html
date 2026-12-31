@@ -136,6 +136,12 @@
           if (from) {
             var hero = document.querySelector('main .ak-hero');
             from.by = hero ? Math.round(from.top - hero.getBoundingClientRect().top) : 0;
+            /* The preview showed this many body blocks (js/next.js counted
+             * them); mark exactly those as carried, before the first frame, so
+             * they stay with the glide and every later block stays hidden and
+             * reveals after it — no flash of the extra blocks. */
+            var lead = document.querySelector('main .ak-post-body > .ak-post-part:first-child');
+            if (lead) [].slice.call(lead.children, 0, from.blocks || 0).forEach(function (el) { el.classList.add('ak-carried'); });
             html.classList.remove('ak-measuring');
             glide(from);
             from = null;
