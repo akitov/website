@@ -445,7 +445,7 @@ function page({ url, title, description, image, nav, main, scripts = '', stylesh
     // Header title: the name, and on the home page also "Welcome 👋", shown
     // instead of it on the visit's first page (layout.html's inline script).
     page_title: url === '/'
-      ? `<span class="ak-title-greet">Welcome 👋</span><span class="ak-title-name">${esc(SITE_NAME)}</span>`
+      ? `<span class="ak-title-greet">Welcome <span class="ak-wave">👋</span></span><span class="ak-title-name">${esc(SITE_NAME)}</span>`
       : esc(SITE_NAME),
     // Header right, linking to /about/: the profile photo, or on /about/
     // (which shows the photo itself) the "ak" logo. Each comes with the other

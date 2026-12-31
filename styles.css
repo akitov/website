@@ -317,19 +317,29 @@ a { color: inherit; }
   .ak-enter.ak-swap .ak-avatar .ak-avatar-out { display: block; animation: var(--turn) 200ms ease-out reverse forwards; }
   /* The visit's first page: the header, then what is in it. To let the menu's
    * labels slide up too, move them from the fade to the title's rule. */
-  .ak-enter:not(.ak-greeted) .ak-header { animation: ak-unroll 800ms cubic-bezier(.645, .045, .355, 1) backwards; }
+  .ak-enter:not(.ak-greeted) .ak-header { animation: ak-unroll 735ms cubic-bezier(.645, .045, .355, 1) backwards; }
   .ak-enter:not(.ak-greeted) :is(.ak-hamburger, .ak-avatar:not(.is-logo), .ak-nav-link > span) { animation: ak-fade-in 500ms ease-out 700ms backwards; }
   .ak-enter:not(.ak-greeted) .ak-page-title { animation: ak-slide-up 500ms var(--settle) 700ms backwards; }
   .ak-enter:not(.ak-greeted) .is-logo .ak-logo { animation-delay: 910ms; }
+  /* "Welcome 👋": once the title is in place, the hand waves from the wrist.
+   * It outlasts the arrival, so it hangs on .ak-reveal, not .ak-enter. */
+  .ak-reveal:not(.ak-greeted) .ak-wave { animation: ak-wave 900ms ease-in-out 1200ms; }
+}
+@keyframes ak-wave {
+  18% { transform: rotate(-12deg); }
+  40% { transform: rotate(10deg); }
+  62% { transform: rotate(-7deg); }
+  82% { transform: rotate(4deg); }
 }
 @keyframes ak-clear {
   from, 15% { opacity: 1; animation-timing-function: ease-in-out; }
   32%, to { opacity: 0; }
 }
-/* From a line at the top edge to past all edges, for the shadow. */
+/* The line draws in 360ms, then the card unrolls in 375ms: from a line at the
+ * top edge to past all edges, for the shadow. */
 @keyframes ak-unroll {
   from { clip-path: inset(0 50% calc(100% - 4px) round var(--radius)); }
-  45% { clip-path: inset(0 0 calc(100% - 4px) round var(--radius)); }
+  49% { clip-path: inset(0 0 calc(100% - 4px) round var(--radius)); }
   to { clip-path: inset(-12px round var(--radius)); }
 }
 /* In up and settle, the clip moves against the transform, so the element's own
@@ -433,6 +443,7 @@ a { color: inherit; }
   color: #222;
   text-decoration: none;
 }
+.ak-wave { display: inline-block; transform-origin: 70% 85%; }
 
 .ak-avatar {
   /* --avatar: 42 from 768 (original .brand), 44 on phones. The 1.5px shift
