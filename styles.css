@@ -99,6 +99,8 @@
   /* Font sizes, 390 -> 1280 */
   /* Listing page titles (home "Welcome", categories, 404, /work/): 24 / 44.2 / 46 */
   --fs-listing-h1: clamp(24px, calc(24px + 45.13 * var(--t)), 46px);
+  /* Notes tile titles: the same size for now, but set on their own. */
+  --fs-note-title: clamp(24px, calc(24px + 45.13 * var(--t)), 46px);
   --fs-h1: clamp(1.625rem, calc(22.75px + 9.65 * var(--t)), 2rem);
   --fs-quote: clamp(1.125rem, calc(15.75px + 8.55 * var(--t)), 1.5rem);
   --fs-h3: clamp(1.0625rem, calc(14.875px + 5.375 * var(--t)), 1.25rem);
@@ -109,7 +111,7 @@
   --fs-tile-meta: clamp(12px, calc(12px + 5.493 * var(--t)), 15px);     /* 12 / 14.46 / 15 */
   /* +1px on phones (up to 440 wide), fading to 0 by 789: added to the text
    * below the hero on posts and projects (not the post sidebar's details)
-   * and to the listing tiles' headlines and excerpts (line heights grow in
+   * and to the project captions and the excerpts (line heights grow in
    * proportion). */
   --phone-plus: clamp(0px, calc(1.1433px - 2.5503 * var(--t)), 1px);
   --fs-tile-copy: clamp(14px, calc(14px + 4.641 * var(--t)), 16.2px);   /* 14 / 16.08 / 16.2 */
@@ -222,8 +224,8 @@ a { color: inherit; }
    * random() drops this rule, and the page fades in as one. Some groups are
    * split further: the grids into their tiles and cards; a post's body into
    * its sidebar and its categories; a project into its title and its
-   * sidebar. The footer is one group. */
-  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner),
+   * sidebar. The footer is one group. About's photo only has PAGE ARRIVAL. */
+  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner, .ak-about-photo),
   .ak-work-tile, .ak-post-grid-item,
   .ak-post-side, .ak-post-cats,
   .ak-project-inner > :not(.ak-project-rows, .ak-project-body-wrap), .ak-project-side, .ak-project-disclaimer,
@@ -240,7 +242,7 @@ a { color: inherit; }
   :is(.ak-project-gallery, .ak-project-images) > :is(img, video) {
     animation: ak-fade-in 1s ease backwards, ak-rise 1.1s cubic-bezier(.16, .84, .24, 1) backwards;
   }
-  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner),
+  .ak-header ~ :not(.ak-footer) > :not(.ak-work-grid, .ak-post-grid, .ak-post-body-wrap, .ak-project-inner, .ak-about-photo),
   .ak-work-tile, .ak-post-grid-item,
   .ak-post-side, .ak-post-cats,
   .ak-project-inner > :not(.ak-project-rows, .ak-project-body-wrap), .ak-project-side, .ak-project-disclaimer,
@@ -252,6 +254,7 @@ a { color: inherit; }
      * the page's head marks them), so a picture never pops in after its
      * group has landed. It waits 3s at most, in case a picture never comes
      * or scripts are off. A picture on its own waits for itself. */
+    &.is-early { animation-duration: 200ms; animation-delay: 0s; } /* see PAGE ARRIVAL */
     &:has(img:not(.is-in)), &:is(img:not(.is-in)) { animation: ak-wait 3s backwards; }
     /* A group below the window waits, hidden and paused, until the script in
      * the page's head marks it .is-seen: when a quarter of it (for a tall
@@ -267,6 +270,112 @@ a { color: inherit; }
 /* A group also starts a random 8 to 20px lower and moves up into its place. */
 @keyframes ak-rise-in { from { opacity: 0; translate: 0 random(8px, 20px); } }
 @keyframes ak-rise { from { translate: 0 24px; } }
+
+/* ----------------------------- PAGE ARRIVAL ----------------------------- */
+
+/* Every page arrives the same way, also on Back and Forward: a sheet in the
+ * page's own colour lies over it and fades away. The title slides up out of its
+ * own line, and right after it the subtitle; the main image fades in a little
+ * enlarged and settles. A post without an image has its details box there
+ * instead. The header stands still above the sheet, except on
+ * the visit's first page: there everything is slower, and alongside it the red
+ * line draws itself, the header unrolls from it and its contents appear. The
+ * small photo in the header and About's logo take turns, see below.
+ * --arrive is the whole length, the sheet is gone after a third of it. The
+ * script in the page's head sets .ak-enter and takes it off when the sheet's
+ * animation ends (--arrive), so nothing may end later. Clicks go through it. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* No scroll anchoring meanwhile: with the images moving, Chrome's correction
+   * for the loading font put Back 10-17px off on phones. */
+  .ak-enter { --arrive: 1100ms; --settle: cubic-bezier(.2, .7, .2, 1); overflow-anchor: none; }
+  .ak-enter:not(.ak-greeted) { --arrive: 1900ms; }
+  .ak-enter body::before {
+    content: "";
+    position: fixed;
+    z-index: 2;
+    inset: 0;
+    background: var(--bg);
+    pointer-events: none;
+    animation: ak-clear var(--arrive) both;
+  }
+  .ak-enter .ak-header { position: relative; z-index: 3; }
+  .ak-enter main h1 { animation: ak-slide-up calc(.4 * var(--arrive)) var(--settle) calc(.24 * var(--arrive)) backwards; }
+  .ak-enter .ak-hero p { animation: ak-slide-up 500ms var(--settle) calc(.3 * var(--arrive)) backwards; }
+  .ak-enter .ak-project-page .ak-hero p { animation-delay: calc(.3 * var(--arrive) + 70ms); } /* one-liners: a touch later, to be seen after the title */
+  .ak-enter :is(.ak-project-cover, .ak-side-box, .ak-work-tile, .ak-post-grid-item) img,
+  .ak-enter .ak-about-photo { animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
+  .ak-enter .ak-about-photo { --crop: -5%; --edge: -5%; } /* room for its shadow */
+  .ak-enter .ak-project-cover { --corner: 0px; }
+  .ak-enter .ak-side-box:not(:has(img)) { --crop: -5%; animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
+  /* The header's small photo and, on About, the logo: coming from the one to
+   * the other (.ak-swap), the old one is still there in the first frame and
+   * leaves in 200ms, then the new one comes. The photo fades. The logo comes
+   * out of a red drop that splits in two, and leaves the same way, on every
+   * arrival at About too: assets/ak-drop.svg is a film strip of it, 30 frames
+   * in and 12 out, each as large as the photo's box. While it doesn't play it
+   * is out of sight (99px). The photo in About's content also starts after the
+   * 200ms. */
+  .ak-enter .ak-avatar { --at: calc(.24 * var(--arrive)); }
+  .ak-enter.ak-swap .ak-avatar { border-radius: 0; }
+  .ak-enter .is-logo, .ak-enter.ak-swap .ak-avatar { background: url("/assets/ak-drop.svg") 99px -1px / 4200% 100% no-repeat; }
+  .ak-enter .is-logo { animation: ak-drop-in 480ms steps(30) var(--at); }
+  .ak-enter .is-logo .ak-logo { animation: ak-wait calc(var(--at) + 480ms); }
+  .ak-enter.ak-swap .ak-avatar:not(.is-logo) { animation: ak-drop-out 200ms steps(12); }
+  .ak-enter.ak-swap .ak-avatar:not(.is-logo) img { animation: ak-fade-in 500ms var(--settle) var(--at) backwards; }
+  .ak-enter.ak-swap img.ak-avatar-out { display: block; animation: ak-fade-in 200ms ease-out reverse forwards; }
+  /* The still logo stands in until the strip is there. */
+  .ak-enter.ak-swap:not(.ak-drop) svg.ak-avatar-out { display: block; animation: ak-fade-in 1ms 199ms reverse forwards; }
+  /* The visit's first page: the header, then what is in it. To let the menu's
+   * labels slide up too, move them from the fade to the title's rule. */
+  .ak-enter:not(.ak-greeted) .ak-header { animation: ak-unroll 588ms backwards; }
+  .ak-enter:not(.ak-greeted) :is(.ak-hamburger, .ak-avatar:not(.is-logo), .ak-nav-link > span) { animation: ak-fade-in 500ms ease-out 553ms backwards; }
+  .ak-enter:not(.ak-greeted) .ak-page-title { animation: ak-slide-up 500ms var(--settle) 553ms backwards; }
+  .ak-enter:not(.ak-greeted) .ak-word { animation: ak-make-room 380ms cubic-bezier(.4, 0, .2, 1) 930ms backwards; }
+  .ak-enter:not(.ak-greeted) .is-logo { --at: 763ms; }
+  /* "Welcome 👋": "Welcome" first stands centred on its own, --room to the right
+   * (set by the script in the page's head). Once it is at rest (within half a
+   * pixel; its slide up ends softly, at 1053ms) it slides left, and as soon as
+   * there is room, 80ms later, the hand fades and grows from the wrist into the
+   * first swing of its wave, in its own place. */
+  .ak-reveal:not(.ak-greeted) .ak-wave { animation: ak-wave 900ms ease-in-out 1010ms backwards; }
+}
+@keyframes ak-make-room { from { transform: translateX(var(--room, 0)); } }
+@keyframes ak-wave {
+  from { opacity: 0; transform: rotate(14deg) scale(.5); animation-timing-function: ease-out; }
+  12% { opacity: 1; }
+  22% { transform: rotate(-12deg); }
+  43% { transform: rotate(10deg); }
+  64% { transform: rotate(-7deg); }
+  83% { transform: rotate(4deg); }
+}
+@keyframes ak-drop-in { from { background-position-x: 0; } to { background-position-x: calc(100% * 30 / 41); } }
+@keyframes ak-drop-out {
+  from { background-position-x: calc(100% * 30 / 41); }
+  to { background-position-x: calc(100% * 42 / 41); }
+}
+@keyframes ak-clear {
+  from, 15% { opacity: 1; animation-timing-function: ease-in-out; }
+  32%, to { opacity: 0; }
+}
+/* The line draws in 288ms, gaining speed, and the card unrolls in 300ms, losing
+ * it: both curves are equally steep where they meet, so it is one movement.
+ * From a line at the top edge to past all edges, for the shadow. */
+@keyframes ak-unroll {
+  from { clip-path: inset(0 50% calc(100% - 4px) round var(--radius)); animation-timing-function: cubic-bezier(.6, 0, .8, .72); }
+  49% { clip-path: inset(0 0 calc(100% - 4px) round var(--radius)); animation-timing-function: cubic-bezier(.3, .42, .55, 1); }
+  to { clip-path: inset(-12px round var(--radius)); }
+}
+/* In up and settle, the clip moves against the transform, so the element's own
+ * box is the window it moves in. */
+@keyframes ak-slide-up {
+  from { transform: translateY(100%); clip-path: inset(0 -1em 100%); }
+  to { clip-path: inset(0 -1em -.3em); }
+}
+@keyframes ak-settle {
+  from { opacity: 0; transform: scale(1.1); clip-path: inset(var(--crop, 4.545%) round var(--corner, var(--radius))); }
+  50% { opacity: 1; }
+  to { clip-path: inset(var(--edge, 0) round var(--corner, var(--radius))); }
+}
 
 /* ----------------------------- HEADER ----------------------------- */
 
@@ -318,6 +427,21 @@ a { color: inherit; }
   user-select: none;
 }
 .ak-nav-link:hover { color: var(--accent); }
+.ak-nav-link > span { display: block; }
+/* Hovered link: the label rolls up and its copy (a text shadow one line below)
+ * takes its place. The label's clip moves against the roll, so its own line is
+ * the window. When a page change cuts a roll off, the next page finishes it
+ * (the script after the links in layout.html); .is-held is the link under the
+ * resting pointer there, which doesn't roll again until the pointer leaves. */
+@media (prefers-reduced-motion: no-preference) {
+  .ak-nav-link > span {
+    text-shadow: 0 1.6em;
+    clip-path: inset(0 -1em);
+    transition: transform .5s cubic-bezier(.2, .7, .2, 1), clip-path .5s cubic-bezier(.2, .7, .2, 1);
+  }
+  .ak-nav-link.is-held > span { transition: none; }
+  .ak-nav-link:not(.is-held):hover > span { transform: translateY(-1.6em); clip-path: inset(1.6em -1em -1.6em); }
+}
 .ak-nav-link.is-active {
   font-weight: var(--w-black);
   color: var(--accent);
@@ -331,8 +455,9 @@ a { color: inherit; }
 .ak-greeted .ak-title-name { display: inline; }
 .ak-page-title {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
   font-family: var(--serif);
   font-size: var(--fs-site-name);
   font-weight: var(--w-normal);
@@ -341,6 +466,8 @@ a { color: inherit; }
   color: #222;
   text-decoration: none;
 }
+.ak-word, .ak-wave { display: inline-block; }
+.ak-wave { transform-origin: 70% 85%; }
 
 .ak-avatar {
   /* --avatar: 42 from 768 (original .brand), 44 on phones. The 1.5px shift
@@ -351,10 +478,17 @@ a { color: inherit; }
   margin-bottom: clamp(-1.5px, calc(-1.5 * var(--tp)), 0px);
   border-radius: 50%;
   overflow: hidden;
+  position: relative;
   flex-shrink: 0;
   z-index: 1;
 }
-.ak-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.ak-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+/* The "ak" logo, on About: three quarters of the photo's box, 1px above its
+ * middle, as only the k is tall. No circle, it would cut the letters. */
+.ak-avatar.is-logo { border-radius: 0; }
+.ak-avatar .ak-logo { width: 75%; height: 75%; margin: calc(12.5% - 1px) 12.5%; border-radius: 0; }
+/* The other one of the two, only while it leaves (PAGE ARRIVAL). */
+.ak-avatar-out { display: none; position: absolute; inset: 0; pointer-events: none; }
 
 /* Hamburger, mobile only: just the three lines; the button only shows when
  * pressed or while the menu is open. Its box is as tall as the photo on the
@@ -422,6 +556,15 @@ a { color: inherit; }
   color: #9a9a9a;
   text-decoration: none;
 }
+/* Opening the menu (js/main.js) uncovers the card while the tiles rise into
+ * place one after another. */
+.ak-menu-tile { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (prefers-reduced-motion: no-preference) {
+  .ak-menu-tile { animation: ak-tile-in .45s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .ak-menu-tile:nth-child(2) { animation-delay: 60ms; }
+  .ak-menu-tile:nth-child(3) { animation-delay: 120ms; }
+}
+@keyframes ak-tile-in { from { opacity: 0; transform: translateY(32px); } }
 /* 100cqi is the tile inside its 1px borders. */
 .ak-menu-tile > span { font-size: calc((100cqi + 2px) * 18 / 160.37); }
 .ak-menu-tile.is-active {
@@ -429,6 +572,13 @@ a { color: inherit; }
   border-color: #c5c5c5;
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.13), inset 0 -1px 0 rgba(255, 255, 255, 0.3);
   color: #7a7a7a;
+}
+/* Pressed (js/main.js): at once, and until the next page is there. */
+.ak-menu-tile.is-pressed {
+  background: #dadada;
+  border-color: #b8b8b8;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.18);
+  color: #555;
 }
 
 /* ----------------------------- FOOTER ----------------------------- */
@@ -626,17 +776,15 @@ a { color: inherit; }
 .ak-post-meta .ak-type { color: #555; font-weight: 500; }
 
 /* Original h2.entry-title: Source Sans Pro 300, 2.75rem / 1.2. */
-/* Tile titles scale with their column (container units, see
- * .ak-post-grid-item). Two columns: 32px at a 325px column (768, = the quote
- * tile text) -> 37.4px at 397 (980, = the widest single column) -> 41.6px at
- * 554 (1456), capped; the 761-979 segment is in the tablet block. One
- * column: 30px at a 540px column. The project captions on the home page
- * scale by the same rule (--fs-tile-head, see .ak-work-tile-title). */
-.ak-post-title,
+/* Project captions on the home page scale with their column (container
+ * units), see .ak-work-tile-title. Two columns: 32px at a 325px column (768)
+ * -> 37.4px at 397 (980, = the widest single column) -> 41.6px at 554 (1456),
+ * capped; the 761-979 segment is in the tablet block. One column: 30px at a
+ * 540px column. */
 .ak-work-tile-title { --fs-tile-head: min(41.6px, calc(26.78px + 2.675cqi)); }
 .ak-post-title {
   font-family: var(--serif);
-  font-size: var(--fs-tile-head);
+  font-size: var(--fs-note-title);
   font-weight: var(--w-normal);
   color: #000;
   margin: 0 0 min(17.6px, max(calc(12px - 8.594 * var(--t)), calc(3.268px + 11.966 * var(--t))));
@@ -756,16 +904,14 @@ a { color: inherit; }
  * 1px #969696 rule; .author-meta Helvetica 300, 1rem. The 36 / 33.75px
  * padding (1em) and the mark offsets stop growing at 1456 like the font. */
 .ak-post-grid .ak-quote {
-  --fs-tq: min(33.4px, calc(28.954px + .8025cqi)); /* the quote's size, see below */
+  /* 5% over the tile titles: Georgia Italic's x-height is that much lower,
+   * so they look the same size. */
+  --fs-tq: calc(1.05 * var(--fs-note-title));
   padding-left: 0;
   padding-bottom: clamp(0px, calc(5.886 * var(--t)), 3.11px);
   margin-bottom: clamp(0px, calc(23.55 * var(--t)), 11px);
 }
-/* --fs-tq, two columns: 20.92px + 30% of the tile title size
- * (.ak-post-title) at the same column, so 33.4px at 1456 (the original's)
- * and 0.3px smaller for every 1px the titles lose; the 761-979 segment is in
- * the tablet block. One column (phone block): scales with the viewport.
- * The left spacing is in proportion to it, as at 1456: border -> opening
+/* The left spacing is in proportion to the quote's size: border -> opening
  * mark .452 of it, text and author 1.078 (the mark's ink .51 in, the text's
  * .28 after it). */
 .ak-post-grid .ak-quote-text {
@@ -775,7 +921,7 @@ a { color: inherit; }
   color: #222;
   /* Headline leading at 85% like the headings; the padding keeps the first
    * line (and the absolute opening mark) where it was. */
-  --lh: clamp(22.05px, calc(22.05px + 43.47 * var(--t)), 44.75px);
+  --lh: 1.34em;
   line-height: calc(var(--lh) * .85);
   padding-block: calc(var(--lh) * .075);
   padding-left: calc(1.078 * var(--fs-tq));
@@ -910,7 +1056,7 @@ a { color: inherit; }
 /* One component for blog posts and project pages (hero() in
  * scripts/build.mjs): the title and the line under it (a subtitle, or a
  * quote's author), with the same sizes and spacing on both (a project's title
- * is 10% larger, see PROJECT PAGE). It owns the space
+ * is 10% larger and sits a little higher, see PROJECT PAGE). It owns the space
  * above it (from prev / next) and below it (to the page's content).
  * Quote posts: the quote is the title, in Georgia Italic (--quote-font):
  * regular throughout (emphasis isn't bold), its marks regular (see "Quote
@@ -1178,9 +1324,8 @@ a { color: inherit; }
 .ak-work-tile img { width: 100%; height: auto; display: block; }
 /* Baseline = image bottom + 46.7 / 44.1; next image = baseline + 41 / 38.2.
  * Long captions wrap.
- * Size: the Notes tile headline's (--fs-tile-head, so it follows the column
- * the same way) at 34.25 / 41.6 of it: 34.25px at 1456, the original's
- * /work/ caption (About Beige x-height). */
+ * Size: --fs-tile-head, which follows the column, at 34.25 / 41.6 of it:
+ * 34.25px at 1456, the original's /work/ caption (About Beige x-height). */
 .ak-work-tile-title {
   padding: calc(clamp(10px, calc(10px + 3.84 * var(--t)), 12.26px) + var(--lh) * .075) 0
     calc(clamp(29.01px, calc(29.01px + 2.699 * var(--t)), 32.24px) + var(--lh) * .075);
@@ -1195,10 +1340,11 @@ a { color: inherit; }
 
 /* ----------------------------- PROJECT PAGE ----------------------------- */
 
-/* Top: the hero's (.ak-hero), as on blog posts. Below the subtitle 5px more
+/* Top: 12% less margin than on blog posts, so that the visible gap between
+ * prev / next and the title's capitals is 10% smaller. Below the subtitle 5px more
  * than on posts: the project hero is short (one-line title, short subtitle),
  * so the same gap read as tighter there. */
-.ak-project-page .ak-hero { margin-bottom: calc(var(--hero-bottom) + 5px); }
+.ak-project-page .ak-hero { margin-top: calc(.88 * var(--hero-top)); margin-bottom: calc(var(--hero-bottom) + 5px); }
 /* The title 10% larger than a post's: 26.4 / 47.5 / 50.6. */
 .ak-project-page .ak-hero h1 { font-size: calc(1.1 * var(--fs-hero-title)); text-wrap: balance; }
 /* Content inset: the blog post page's (--gutter-page), so the text, sidebar
@@ -1653,9 +1799,7 @@ a { color: inherit; }
   .ak-post-body-wrap { grid-template-columns: 18.6464% calc(78.5912% - var(--post-empty)); column-gap: 2.7624%; }
   .ak-hero p { max-width: 82.8729%; }
   /* home: tile title 32px at a 325px column -> 37.4px at 397 */
-  .ak-post-title,
   .ak-work-tile-title { --fs-tile-head: calc(7.625px + 7.5cqi); }
-  .ak-post-grid .ak-quote { --fs-tq: min(33.4px, calc(23.208px + 2.25cqi)); } /* 20.92 + 30% of the title */
 }
 
 /* Post page, 980-1023 (the one exception to the 979 tablet edge): the
@@ -1686,18 +1830,10 @@ a { color: inherit; }
 
   .ak-post-grid { grid-template-columns: 1fr; }
   .ak-post-grid.is-masonry .ak-post-grid-item { width: 100%; }
-  /* Tile headlines one column: the title 30px at a 540px column, the quote
-   * with the viewport; both 10% larger on phones (columns up to 402px, 430
-   * wide), the extra fading out by 760 (a 672px column) to the sizes before. */
-  .ak-post-title,
+  /* Project captions one column: 30px at a 540px column, 10% larger on phones
+   * (columns up to 402px, 430 wide), the extra fading out by 760 (a 672px
+   * column). */
   .ak-work-tile-title { --fs-tile-head: calc(5.556cqi + min(.5556cqi, max(0px, calc(5.553px - .8258cqi))) + var(--phone-plus)); }
-  .ak-post-grid .ak-quote {
-    --tq: clamp(1.125rem, calc(15.75px + 39.2 * var(--t)), 33.4px);
-    --tq-boost: min(calc(.1 * var(--tq)), max(0px, calc(4.354px - .6474cqi)));
-    --fs-tq: calc(var(--tq) + var(--tq-boost) + var(--phone-plus));
-  }
-  /* The quote's leading grows with the extra (1.4 x, its phone leading). */
-  .ak-post-grid .ak-quote-text { --lh: calc(clamp(22.05px, calc(22.05px + 43.47 * var(--t)), 44.75px) + 1.4 * (var(--tq-boost) + var(--phone-plus))); }
 
   .ak-work-grid { grid-template-columns: 1fr; }
   /* One column if Masonry started on a wider window (it relayouts on resize). */

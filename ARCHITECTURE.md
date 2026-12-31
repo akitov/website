@@ -182,6 +182,21 @@ hidden. Only the tiles of a Masonry grid on wide windows wait a little longer,
 until Masonry has placed them, and never more than 3 seconds. The visit
 tracker loads `async` for the same reason.
 
+Every page arrives the same way (PAGE ARRIVAL in `styles.css`): it fades in from
+the page's own background colour while the title, then the subtitle, slide up
+and the main image settles. On the visit's first page this takes 1.9s, and
+alongside it the header unrolls from its red line: its title slides up, the
+menu and the small photo fade in, and last the hand of "Welcome 👋" appears, waving, as
+"Welcome" slides left to make room for it. After that it takes 1.1s and the header
+stands still, except for About's "ak" logo, which comes out of a red drop every
+time (`assets/ak-drop.svg`, a film strip of 42 drawings made from the logo; a
+new logo needs a new strip). Between About and another page (`.ak-swap`; the tab remembers the last
+page's address) the header's small photo first fades out, or the logo runs
+back into the drop, before the other comes in: every header carries both. It is plain CSS; the script in the
+`<head>` only switches it on (`.ak-enter`), also when Back or Forward shows a page the browser
+had kept, and off when it is over. Clicks work meanwhile. Without JavaScript, or
+with reduced motion, there is none.
+
 All styling is in `styles.css`.
 
 Pages are prefetched with speculation rules (JSON in a
@@ -362,7 +377,8 @@ Other shared tokens:
   phones, 23.5 on desktop).
 - `--fs-tile-meta`, `--fs-tile-copy`, `--lh-tile-copy`: the notes tiles'
   details line, and the excerpt and its Read More (12 and 14px on phones).
-- `--avatar`: the header photo (44px on phones, 42px from 768). The phone
+- `--avatar`: the header photo (44px on phones, 42px from 768); on About, which
+  shows the photo itself, the "ak" logo (`assets/favicon/icon.svg`). The phone
   hamburger button takes its height, so the two always line up.
 - `--fs-prevnext`, `--prevnext-chevron`, `--prevnext-top`: the prev / next
   links' label size (never below 12px), chevron size and distance below the
@@ -397,12 +413,17 @@ At 760px and below the inline nav is replaced by a hamburger button.
 `templates/layout.html` holds both the button (`data-menu-toggle`) and a
 `<nav data-menu hidden>` with WORK, NOTES and ABOUT tiles inside the header
 card, so opening it grows the card and pushes the page down. `js/main.js`
-toggles the nav's `hidden` attribute and `aria-expanded` on the button. It
-closes on a tap on a menu link, on Escape (focus returns to the button) and
-when the viewport grows past 760px. Without JavaScript the menu stays closed.
+toggles the nav's `hidden` attribute and `aria-expanded` on the button, and
+slides the card's edge and the page (350ms; closing plays it back). It
+closes on Escape (focus returns to the button) and when the viewport grows past
+760px. A tapped tile stays pressed and the menu open until the next page. Without JavaScript the menu stays closed.
 The tiles are always 170:100, and their labels scale with them (the menu is a
 size container; 18px on the 160px tile at 393px wide). The hamburger's left
 edge sits on the tiles' left edge (`--menu-pad`) at every width.
+
+On wide windows a hovered link's label rolls up. A page change in the middle of
+that is finished on the next page: the script after the links in the layout
+hands over each label's position (`ak-roll` in `sessionStorage`).
 
 ### Header title
 
@@ -428,8 +449,8 @@ longer one wraps.
 The title and the line under it are one component too: `hero()` in
 `scripts/build.mjs` writes it at the top of `<main>` on blog posts and
 project pages, and `.ak-hero` in `styles.css` styles it. Both pages get the
-same subtitle size and the same space above (from prev / next) and between;
-a project's title is 10% larger than a post's. Below it (to the content) project pages get 5px more: their
+same subtitle size and the same space between; a project's title is 10% larger
+than a post's, and the visible gap above it (from prev / next) 10% smaller. Below it (to the content) project pages get 5px more: their
 short heroes made the same gap look tighter. On quote posts the quote is the title
 (italic, with About Beige's quote marks) and the author, after a feather, is
 the subtitle.

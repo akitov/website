@@ -15,16 +15,39 @@
     <script>
       /* Header title on the home page: "Welcome 👋" when it's the first page
        * of the visit (this tab), "Alexander Kitov" on every page after,
-       * including a reload or Back to it (.ak-greeted, see styles.css). */
+       * including a reload or Back to it (.ak-greeted, see styles.css). The
+       * tab remembers the last page's address: .ak-swap means that only one of
+       * the two is About, so the header's photo and logo change places. */
       (function () {
         var html = document.documentElement;
-        try {
-          if (sessionStorage.getItem('ak-greeted')) html.classList.add('ak-greeted');
-          sessionStorage.setItem('ak-greeted', '1');
-        } catch (e) {
-          html.classList.add('ak-greeted');
+        function greet() {
+          try {
+            var last = sessionStorage.getItem('ak-greeted');
+            html.classList.toggle('ak-greeted', !!last);
+            var here = location.pathname;
+            html.classList.toggle('ak-swap', !!last && (last === '/about/') !== (here === '/about/'));
+            sessionStorage.setItem('ak-greeted', here);
+            /* The logo's way in and out (PAGE ARRIVAL in styles.css), only
+             * loaded where it plays. .ak-drop: it is there. */
+            if ((here === '/about/' || last === '/about/') && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+              var drop = new Image();
+              drop.onload = function () { html.classList.add('ak-drop'); };
+              drop.src = '/assets/ak-drop.svg';
+            }
+          } catch (e) {
+            html.classList.add('ak-greeted');
+          }
         }
-        addEventListener('pageshow', function (e) { if (e.persisted) html.classList.add('ak-greeted'); });
+        greet();
+        addEventListener('pageshow', function (e) {
+          if (!e.persisted) return;
+          greet();
+          /* Back or Forward to a page the browser kept: it arrives the same
+           * way as a new one (PAGE ARRIVAL in styles.css). */
+          html.classList.remove('ak-enter');
+          void html.offsetWidth;
+          html.classList.add('ak-enter');
+        });
 
         /* Mark each image once it has arrived (or failed to), so a block can
          * wait for its pictures before it appears (PAGE FADE-IN in styles.css). */
@@ -42,16 +65,33 @@
          * akReveal() runs right after the footer (end of this file), so the
          * page appears without waiting for any other script. */
         if (!('IntersectionObserver' in window)) return;
-        html.classList.add('ak-reveal');
+        html.classList.add('ak-reveal', 'ak-enter');
+        /* .ak-enter lasts as long as the page's arrival (PAGE ARRIVAL). */
+        document.addEventListener('animationend', function (e) {
+          if (e.animationName === 'ak-clear') html.classList.remove('ak-enter');
+        });
+        document.addEventListener('animationstart', function (e) {
+          /* As "Welcome 👋" slides up: how far "Welcome" alone is from the
+           * middle, half of the hand and the space before it (--room). */
+          var word = e.animationName === 'ak-slide-up' && e.target.querySelector('.ak-word');
+          if (word) word.style.setProperty('--room', (e.target.getBoundingClientRect().width - word.getBoundingClientRect().width) / 2 + 'px');
+          /* No swap if the old photo isn't there at once. */
+          if (e.target.matches('img.ak-avatar-out:not(.is-in)')) html.classList.remove('ak-swap');
+        });
         var steps = [];
         for (var i = 0; i <= 25; i++) steps.push(i / 100);
+        /* What the window shows from the start settles unseen under the
+         * arrival's sheet (.is-early), so nothing moves twice. */
+        var first = true;
         var io = new IntersectionObserver(function (entries) {
           entries.forEach(function (e) {
             if (e.intersectionRatio >= .25 || e.intersectionRect.height >= innerHeight / 4) {
               e.target.classList.add('is-seen');
+              if (first) e.target.classList.add('is-early');
               io.unobserve(e.target);
             }
           });
+          first = false;
         }, { threshold: steps, rootMargin: '1000000px 0px 0px 0px' });
         window.akReveal = function (root) {
           /* Tiles that Masonry is about to move (wide windows only) wait until
@@ -116,10 +156,45 @@
           {{icon:list}}
         </button>
         <div class="ak-nav-links">
-          <a class="ak-nav-link{{active_work}}"{{current_work}} href="/" data-nav="work">WORK</a>
-          <a class="ak-nav-link{{active_notes}}"{{current_notes}} href="/blog/" data-nav="notes">NOTES</a>
-          <a class="ak-nav-link{{active_about}}"{{current_about}} href="/about/" data-nav="about">ABOUT</a>
+          <a class="ak-nav-link{{active_work}}"{{current_work}} href="/" data-nav="work"><span>WORK</span></a>
+          <a class="ak-nav-link{{active_notes}}"{{current_notes}} href="/blog/" data-nav="notes"><span>NOTES</span></a>
+          <a class="ak-nav-link{{active_about}}"{{current_about}} href="/about/" data-nav="about"><span>ABOUT</span></a>
         </div>
+        <script>
+          /* A page change in the middle of a label's roll (HEADER in styles.css):
+           * the old page notes how far each label is and which link the pointer
+           * is on, and the new page finishes the move from there. */
+          (function () {
+            var links = [].slice.call(document.querySelectorAll('.ak-nav-link')), KEY = 'ak-roll';
+            function release(e) {
+              links.forEach(function (a) { if (!a.contains(e.target)) a.classList.remove('is-held'); });
+            }
+            function resume() {
+              var was = [];
+              try { was = JSON.parse(sessionStorage.getItem(KEY)) || was; sessionStorage.removeItem(KEY); } catch (e) {}
+              links.forEach(function (a, i) {
+                var at = was[i] || {}, label = a.firstElementChild;
+                a.classList.toggle('is-held', !!at.on || a.matches(':hover'));
+                if (!(at.up > 0 && at.up < 1) || !label.animate) return;
+                var line = 1.6 * parseFloat(getComputedStyle(label).fontSize);
+                label.animate([at.up, at.on ? 1 : 0].map(function (up) {
+                  return { transform: 'translateY(' + -up * line + 'px)', clipPath: 'inset(' + up * line + 'px -1em ' + -up * line + 'px)' };
+                }), { duration: 300, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+              });
+            }
+            addEventListener('pagehide', function () {
+              try {
+                sessionStorage.setItem(KEY, JSON.stringify(links.map(function (a) {
+                  var s = getComputedStyle(a.firstElementChild), move = /,\s*(-[\d.]+)\)$/.exec(s.transform);
+                  return { up: move ? -move[1] / (1.6 * parseFloat(s.fontSize)) : 0, on: a.matches(':hover') };
+                })));
+              } catch (e) {}
+            });
+            addEventListener('pageshow', function (e) { if (e.persisted) resume(); });
+            document.addEventListener('mouseover', release);
+            resume();
+          })();
+        </script>
         <a class="ak-page-title" href="/">{{page_title}}</a>
         {{avatar}}
       </nav>
