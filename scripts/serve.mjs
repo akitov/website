@@ -111,9 +111,15 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   const body = await fs.readFile(file);
+  // Let images and fonts be cached as the live host (GitHub Pages) does, so the
+  // preview behaves like live: a cover or sidebar image the scroll-to-next
+  // preview already loaded is served from cache on the next page (no re-fetch,
+  // no flash). HTML, CSS and JS stay no-store so edits show on the next load.
+  const fileExt = path.extname(file).toLowerCase();
+  const cacheable = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.svg', '.ico', '.woff2'].includes(fileExt);
   const headers = {
-    'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
-    'Cache-Control': 'no-store',
+    'Content-Type': TYPES[fileExt] || 'application/octet-stream',
+    'Cache-Control': cacheable ? 'public, max-age=600' : 'no-store',
     'Accept-Ranges': 'bytes',
   };
   const range = byteRange(req.headers.range, body.length);

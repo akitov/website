@@ -1939,9 +1939,14 @@ h1, h2, h3, h4, h5, h6 {
  * blocks the preview showed are already there and don't replay, the header and
  * previous/next row fade in, and the rest is revealed just after. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  /* The previewed elements don't fade/rise or replay. The previewed set matches
-   * js/next.js: a project shows its title and cover; a post its title and
-   * sidebar box, plus (desktop only) the start of the body (.ak-carried). */
+  /* main does not fade in as a whole here (the plain content fade-in, 200ms on
+   * every load, is hidden under the arrival sheet on a normal load but would
+   * wash the just-placed content on a continuation, where there is no sheet —
+   * the cover or sidebar image visibly fading from empty). The previewed
+   * elements inside it don't fade/rise or replay either; the previewed set
+   * matches js/next.js: a project shows its title and cover; a post its title
+   * and sidebar box, plus (desktop only) the start of the body (.ak-carried). */
+  .ak-continue .ak-header ~ main,
   .ak-continue .ak-header ~ main
     :is(.ak-hero, .ak-project-cover, .ak-project-main > img, .ak-post-side,
         .ak-carried, .ak-carried > li) { animation: none; }

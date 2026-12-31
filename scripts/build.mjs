@@ -616,7 +616,7 @@ function postSide(p) {
   const sideMeta = order.map((k) => side[k]).filter(Boolean).join('\n              ');
   return `<aside class="ak-post-side">
           <div class="ak-side-box">
-            ${p.images[0] ? img(p.images[0], title) : ''}
+            ${p.images[0] ? img(p.images[0], title, ' decoding="sync" fetchpriority="high"') : ''}
             <div class="ak-side-meta">
               ${sideMeta}
             </div>
@@ -735,8 +735,11 @@ ${scrollNext ? nextBlock(postUrl(scrollNext), postTitle(scrollNext), 'post', pos
     extraMeta: [
       `<meta property="og:type" content="article" />`,
       p.date && `<meta property="article:published_time" content="${isoDate(p.date)}" />`,
+      // Preload the sidebar image (the one the scroll-to-next hand-over lands
+      // on) so it is ready for the first paint and never flashes in empty.
+      p.images[0] && `<link rel="preload" as="image" href="${esc(p.images[0])}" fetchpriority="high" />`,
       structuredData(ld, postUrl(p)),
-    ],
+    ].filter(Boolean),
   });
 }
 
@@ -925,7 +928,7 @@ function projectPage(p, prev, next, scrollNext) {
       <${cover ? 'div' : 'article'} class="ak-project-inner${cover ? ' is-head' : ''}">
       ${heroHtml}${cover ? `
       </div>
-      <div class="ak-project-cover">${img(cover, title)}</div>
+      <div class="ak-project-cover">${img(cover, title, ' decoding="sync" fetchpriority="high"')}</div>
       <article class="ak-project-inner">` : ''}
       <div class="ak-project-body-wrap">
         <div class="ak-project-main">
@@ -960,7 +963,13 @@ ${scrollNext ? nextBlock(projectUrl(scrollNext), scrollNext.title || scrollNext.
       scrollNext && '    <script type="module" src="/js/next.js"></script>',
       prefetchList([prev && projectUrl(prev), next && projectUrl(next), scrollNext && projectUrl(scrollNext)]),
     ].filter(Boolean).join('\n'),
-    extraMeta: [structuredData(ld, projectUrl(p))],
+    extraMeta: [
+      // Preload the cover (the page's largest image, and the one the
+      // scroll-to-next hand-over lands on): fetched early and at high priority
+      // so it is ready for the first paint and never flashes in empty.
+      cover && `<link rel="preload" as="image" href="${esc(cover)}" fetchpriority="high" />`,
+      structuredData(ld, projectUrl(p)),
+    ].filter(Boolean),
   });
 }
 
