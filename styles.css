@@ -740,16 +740,19 @@ a { color: inherit; }
 
 /* Original h2.entry-title: Source Sans Pro 300, 2.75rem / 1.2. */
 /* Tile titles scale with their column (container units, see
- * .ak-post-grid-item). Two columns: 32px at a 325px column (768, = the quote
- * tile text) -> 37.4px at 397 (980, = the widest single column) -> 41.6px at
- * 554 (1456), capped; the 761-979 segment is in the tablet block. One
- * column: 30px at a 540px column. The project captions on the home page
- * scale by the same rule (--fs-tile-head, see .ak-work-tile-title). */
+ * .ak-post-grid-item) by one rule, --fs-tile-head. Two columns: 32px at a
+ * 325px column (768) -> 37.4px at 397 (980, = the widest single column) ->
+ * 41.6px at 554 (1456), capped; the 761-979 segment is in the tablet block.
+ * One column: 30px at a 540px column. The project captions on the home page
+ * use it as is (see .ak-work-tile-title), the Notes titles 15% larger, and
+ * the quotes another 5% on top: Georgia Italic's x-height is that much
+ * lower, so they look the same size. */
 .ak-post-title,
+.ak-post-grid .ak-quote,
 .ak-work-tile-title { --fs-tile-head: min(41.6px, calc(26.78px + 2.675cqi)); }
 .ak-post-title {
   font-family: var(--serif);
-  font-size: var(--fs-tile-head);
+  font-size: calc(1.15 * var(--fs-tile-head));
   font-weight: var(--w-normal);
   color: #000;
   margin: 0 0 min(17.6px, max(calc(12px - 8.594 * var(--t)), calc(3.268px + 11.966 * var(--t))));
@@ -869,16 +872,12 @@ a { color: inherit; }
  * 1px #969696 rule; .author-meta Helvetica 300, 1rem. The 36 / 33.75px
  * padding (1em) and the mark offsets stop growing at 1456 like the font. */
 .ak-post-grid .ak-quote {
-  --fs-tq: min(33.4px, calc(28.954px + .8025cqi)); /* the quote's size, see below */
+  --fs-tq: calc(1.15 * 1.05 * var(--fs-tile-head)); /* the quote's size, see .ak-post-title */
   padding-left: 0;
   padding-bottom: clamp(0px, calc(5.886 * var(--t)), 3.11px);
   margin-bottom: clamp(0px, calc(23.55 * var(--t)), 11px);
 }
-/* --fs-tq, two columns: 20.92px + 30% of the tile title size
- * (.ak-post-title) at the same column, so 33.4px at 1456 (the original's)
- * and 0.3px smaller for every 1px the titles lose; the 761-979 segment is in
- * the tablet block. One column (phone block): scales with the viewport.
- * The left spacing is in proportion to it, as at 1456: border -> opening
+/* The left spacing is in proportion to the quote's size: border -> opening
  * mark .452 of it, text and author 1.078 (the mark's ink .51 in, the text's
  * .28 after it). */
 .ak-post-grid .ak-quote-text {
@@ -888,7 +887,7 @@ a { color: inherit; }
   color: #222;
   /* Headline leading at 85% like the headings; the padding keeps the first
    * line (and the absolute opening mark) where it was. */
-  --lh: clamp(22.05px, calc(22.05px + 43.47 * var(--t)), 44.75px);
+  --lh: 1.34em;
   line-height: calc(var(--lh) * .85);
   padding-block: calc(var(--lh) * .075);
   padding-left: calc(1.078 * var(--fs-tq));
@@ -1768,8 +1767,8 @@ a { color: inherit; }
   .ak-hero p { max-width: 82.8729%; }
   /* home: tile title 32px at a 325px column -> 37.4px at 397 */
   .ak-post-title,
+  .ak-post-grid .ak-quote,
   .ak-work-tile-title { --fs-tile-head: calc(7.625px + 7.5cqi); }
-  .ak-post-grid .ak-quote { --fs-tq: min(33.4px, calc(23.208px + 2.25cqi)); } /* 20.92 + 30% of the title */
 }
 
 /* Post page, 980-1023 (the one exception to the 979 tablet edge): the
@@ -1800,18 +1799,12 @@ a { color: inherit; }
 
   .ak-post-grid { grid-template-columns: 1fr; }
   .ak-post-grid.is-masonry .ak-post-grid-item { width: 100%; }
-  /* Tile headlines one column: the title 30px at a 540px column, the quote
-   * with the viewport; both 10% larger on phones (columns up to 402px, 430
-   * wide), the extra fading out by 760 (a 672px column) to the sizes before. */
+  /* Tile headlines one column: 30px at a 540px column, 10% larger on phones
+   * (columns up to 402px, 430 wide), the extra fading out by 760 (a 672px
+   * column). */
   .ak-post-title,
+  .ak-post-grid .ak-quote,
   .ak-work-tile-title { --fs-tile-head: calc(5.556cqi + min(.5556cqi, max(0px, calc(5.553px - .8258cqi))) + var(--phone-plus)); }
-  .ak-post-grid .ak-quote {
-    --tq: clamp(1.125rem, calc(15.75px + 39.2 * var(--t)), 33.4px);
-    --tq-boost: min(calc(.1 * var(--tq)), max(0px, calc(4.354px - .6474cqi)));
-    --fs-tq: calc(var(--tq) + var(--tq-boost) + var(--phone-plus));
-  }
-  /* The quote's leading grows with the extra (1.4 x, its phone leading). */
-  .ak-post-grid .ak-quote-text { --lh: calc(clamp(22.05px, calc(22.05px + 43.47 * var(--t)), 44.75px) + 1.4 * (var(--tq-boost) + var(--phone-plus))); }
 
   .ak-work-grid { grid-template-columns: 1fr; }
   /* One column if Masonry started on a wider window (it relayouts on resize). */
