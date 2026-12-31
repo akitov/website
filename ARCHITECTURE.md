@@ -188,10 +188,11 @@ and the main image settles. On the visit's first page this takes 1.9s, and
 alongside it the header unrolls from its red line: its title slides up, the
 menu and the small photo fade in, and last the hand of "Welcome 👋" waves
 (until 2.1s). After that it takes 1.1s and the header
-stands still, except for About's "ak" logo, which slides up every
-time. Between About and another page (`.ak-swap`; the tab remembers the last
-page's address) the header's small photo first fades out, or the logo slides
-out, before the other comes in: every header carries both. It is plain CSS; the script in the
+stands still, except for About's "ak" logo, which comes out of a red drop every
+time (`assets/ak-drop.svg`, a film strip of 42 drawings made from the logo; a
+new logo needs a new strip). Between About and another page (`.ak-swap`; the tab remembers the last
+page's address) the header's small photo first fades out, or the logo runs
+back into the drop, before the other comes in: every header carries both. It is plain CSS; the script in the
 `<head>` only switches it on (`.ak-enter`), also when Back or Forward shows a page the browser
 had kept, and off when it is over. Clicks work meanwhile. Without JavaScript, or
 with reduced motion, there is none.

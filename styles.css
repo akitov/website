@@ -309,18 +309,28 @@ a { color: inherit; }
   .ak-enter .ak-side-box:not(:has(img)) { --crop: -5%; animation: ak-settle calc(.72 * var(--arrive)) var(--settle) calc(.26 * var(--arrive)) backwards; }
   /* The header's small photo and, on About, the logo: coming from the one to
    * the other (.ak-swap), the old one is still there in the first frame and
-   * leaves in 200ms, then the new one comes: the photo fades, the logo slides
-   * out downwards and in from below. The photo in About's content also starts
-   * after the 200ms. The logo slides in on every arrival at About. */
+   * leaves in 200ms, then the new one comes. The photo fades. The logo comes
+   * out of a red drop that splits in two, and leaves the same way, on every
+   * arrival at About too: assets/ak-drop.svg is a film strip of it, 30 frames
+   * in and 12 out, each as large as the photo's box. While it doesn't play it
+   * is out of sight (99px). The photo in About's content also starts after the
+   * 200ms. */
+  .ak-enter .ak-avatar { --at: calc(.24 * var(--arrive)); }
   .ak-enter.ak-swap .ak-avatar { border-radius: 0; }
-  .ak-enter.ak-swap .ak-avatar img, .ak-enter .is-logo .ak-logo { animation: var(--turn) 500ms var(--settle) calc(.24 * var(--arrive)) backwards; }
-  .ak-enter.ak-swap .ak-avatar .ak-avatar-out { display: block; animation: var(--turn) 200ms ease-out reverse forwards; }
+  .ak-enter .is-logo, .ak-enter.ak-swap .ak-avatar { background: url("/assets/ak-drop.svg") 99px -1px / 4200% 100% no-repeat; }
+  .ak-enter .is-logo { animation: ak-drop-in 480ms steps(30) var(--at); }
+  .ak-enter .is-logo .ak-logo { animation: ak-wait calc(var(--at) + 480ms); }
+  .ak-enter.ak-swap .ak-avatar:not(.is-logo) { animation: ak-drop-out 200ms steps(12); }
+  .ak-enter.ak-swap .ak-avatar:not(.is-logo) img { animation: ak-fade-in 500ms var(--settle) var(--at) backwards; }
+  .ak-enter.ak-swap img.ak-avatar-out { display: block; animation: ak-fade-in 200ms ease-out reverse forwards; }
+  /* The still logo stands in until the strip is there. */
+  .ak-enter.ak-swap:not(.ak-drop) svg.ak-avatar-out { display: block; animation: ak-fade-in 1ms 199ms reverse forwards; }
   /* The visit's first page: the header, then what is in it. To let the menu's
    * labels slide up too, move them from the fade to the title's rule. */
   .ak-enter:not(.ak-greeted) .ak-header { animation: ak-unroll 735ms cubic-bezier(.645, .045, .355, 1) backwards; }
   .ak-enter:not(.ak-greeted) :is(.ak-hamburger, .ak-avatar:not(.is-logo), .ak-nav-link > span) { animation: ak-fade-in 500ms ease-out 700ms backwards; }
   .ak-enter:not(.ak-greeted) .ak-page-title { animation: ak-slide-up 500ms var(--settle) 700ms backwards; }
-  .ak-enter:not(.ak-greeted) .is-logo .ak-logo { animation-delay: 910ms; }
+  .ak-enter:not(.ak-greeted) .is-logo { --at: 910ms; }
   /* "Welcome 👋": once the title is in place, the hand waves from the wrist.
    * It outlasts the arrival, so it hangs on .ak-reveal, not .ak-enter. */
   .ak-reveal:not(.ak-greeted) .ak-wave { animation: ak-wave 900ms ease-in-out 1200ms; }
@@ -330,6 +340,11 @@ a { color: inherit; }
   40% { transform: rotate(10deg); }
   62% { transform: rotate(-7deg); }
   82% { transform: rotate(4deg); }
+}
+@keyframes ak-drop-in { from { background-position-x: 0; } to { background-position-x: calc(100% * 30 / 41); } }
+@keyframes ak-drop-out {
+  from { background-position-x: calc(100% * 30 / 41); }
+  to { background-position-x: calc(100% * 42 / 41); }
 }
 @keyframes ak-clear {
   from, 15% { opacity: 1; animation-timing-function: ease-in-out; }
@@ -458,11 +473,11 @@ a { color: inherit; }
   flex-shrink: 0;
   z-index: 1;
 }
-.ak-avatar img { --turn: ak-fade-in; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.ak-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 /* The "ak" logo, on About: three quarters of the photo's box, 1px above its
  * middle, as only the k is tall. No circle, it would cut the letters. */
 .ak-avatar.is-logo { border-radius: 0; }
-.ak-avatar .ak-logo { --turn: ak-slide-up; width: 75%; height: 75%; margin: calc(12.5% - 1px) 12.5%; border-radius: 0; }
+.ak-avatar .ak-logo { width: 75%; height: 75%; margin: calc(12.5% - 1px) 12.5%; border-radius: 0; }
 /* The other one of the two, only while it leaves (PAGE ARRIVAL). */
 .ak-avatar-out { display: none; position: absolute; inset: 0; pointer-events: none; }
 

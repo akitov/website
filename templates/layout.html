@@ -27,6 +27,13 @@
             var here = location.pathname;
             html.classList.toggle('ak-swap', !!last && (last === '/about/') !== (here === '/about/'));
             sessionStorage.setItem('ak-greeted', here);
+            /* The logo's way in and out (PAGE ARRIVAL in styles.css), only
+             * loaded where it plays. .ak-drop: it is there. */
+            if ((here === '/about/' || last === '/about/') && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+              var drop = new Image();
+              drop.onload = function () { html.classList.add('ak-drop'); };
+              drop.src = '/assets/ak-drop.svg';
+            }
           } catch (e) {
             html.classList.add('ak-greeted');
           }
