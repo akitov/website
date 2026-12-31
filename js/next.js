@@ -142,7 +142,7 @@ function init(armNow) {
     const s0 = Math.min(window.scrollY, sTarget);     // never past it (an instant key jump snaps here)
     if (s0 < window.scrollY) window.scrollTo({ top: s0, behavior: 'instant' });
     const by = (titleDocY - s0) - realTitle;          // how far the title still has to rise (>= 0)
-    const v0 = Math.max(0, -vY);
+    const v0 = Math.max(0, vY);                        // the downward scroll speed (px/s)
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Freeze the scroll here. Reserve the scrollbar's width so nothing shifts.
     const sbw = window.innerWidth - document.documentElement.clientWidth;
@@ -151,9 +151,10 @@ function init(armNow) {
     document.documentElement.classList.add('ak-handing-over');
     box.classList.add('ak-handover'); // the preview sits above the fading page
     main.style.willChange = box.style.willChange = 'transform';
-    // Cubic ease-out (initial slope 3); duration from the speed so the start
-    // matches it. Slow scrolling lands over the long Fluid-Glass-like time.
-    const T = reduce ? 1 : Math.min(800, Math.max(280, v0 > 0 ? by * 3 / v0 * 1000 : 800));
+    // Cubic ease-out, whose start speed is 3*by/T; set T from the scroll speed
+    // so the start matches it. The 130ms floor lets a fast swipe keep most of
+    // its speed; slow scrolling lands over the long Fluid-Glass-like time.
+    const T = reduce ? 1 : Math.min(800, Math.max(130, v0 > 0 ? by * 3 / v0 * 1000 : 800));
     const startT = performance.now();
     const frame = (now) => {
       const p = Math.min(1, (now - startT) / T);
@@ -197,6 +198,17 @@ function init(armNow) {
     requestAnimationFrame(() => { pending = false; measure(); });
   }
 
+  // Never leave the reader in the blank room below the preview: if a scroll
+  // settles, or the page is shown again, past the trigger without a hand-over,
+  // put it just before the trigger (instantly, downward is away from it so this
+  // never fires it). This also catches scroll that slips past the freeze after
+  // go() has already set the leaving position.
+  function clampIfPast() {
+    if (fired) return;
+    const sTrigger = titleDocY - realTitle - MIN_GLIDE * vh();
+    if (window.scrollY > sTrigger) { window.scrollTo({ top: sTrigger, behavior: 'instant' }); lastSeen = window.scrollY; }
+  }
+
   measure();
   lastSeen = window.scrollY;
   // Smooth keyboard scrolling, so a key rolls the preview up a little instead of
@@ -205,9 +217,15 @@ function init(armNow) {
   // hand-over goes without a glide anyway.)
   requestAnimationFrame(() => { document.documentElement.style.scrollBehavior = 'smooth'; });
   addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('scrollend', clampIfPast);
   addEventListener('resize', remeasure, { passive: true });
   if (window.visualViewport) visualViewport.addEventListener('resize', remeasure, { passive: true });
   box.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', remeasure, { once: true }); });
-  addEventListener('pageshow', (e) => { if (e.persisted) { reset(); remeasure(); } });
+  // After a Back/Forward restore (cache and reload), put the scroll back in
+  // front of the trigger if it landed in the blank room.
+  addEventListener('pageshow', (e) => { if (e.persisted) { reset(); measure(); clampIfPast(); } });
   addEventListener('pagehide', reset);
+  // A reload (back_forward) restores the scroll around the load event; clamp
+  // then, and again a little later in case the restore is slightly delayed.
+  addEventListener('load', () => { clampIfPast(); setTimeout(clampIfPast, 80); });
 }
