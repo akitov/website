@@ -275,9 +275,9 @@ a { color: inherit; }
 
 /* Every page arrives the same way, also on Back and Forward: a sheet in the
  * page's own colour lies over it and fades away. The title slides up out of its
- * own line, and right after it the subtitle; the main
- * image fades in a little enlarged and settles. A post without an image has its
- * details box there instead. The header stands still above the sheet, except on
+ * own line, and right after it the subtitle; the main image fades in a little
+ * enlarged and settles. A post without an image has its details box there
+ * instead. The header stands still above the sheet, except on
  * the visit's first page: there everything is slower, and alongside it the red
  * line draws itself, the header unrolls from it and its contents appear. The
  * small photo in the header and About's logo take turns, see below.
@@ -1324,8 +1324,8 @@ a { color: inherit; }
 .ak-work-tile img { width: 100%; height: auto; display: block; }
 /* Baseline = image bottom + 46.7 / 44.1; next image = baseline + 41 / 38.2.
  * Long captions wrap.
- * Size: --fs-tile-head, which follows the column, at 34.25 / 41.6 of it: 34.25px at 1456, the original's
- * /work/ caption (About Beige x-height). */
+ * Size: --fs-tile-head, which follows the column, at 34.25 / 41.6 of it:
+ * 34.25px at 1456, the original's /work/ caption (About Beige x-height). */
 .ak-work-tile-title {
   padding: calc(clamp(10px, calc(10px + 3.84 * var(--t)), 12.26px) + var(--lh) * .075) 0
     calc(clamp(29.01px, calc(29.01px + 2.699 * var(--t)), 32.24px) + var(--lh) * .075);
