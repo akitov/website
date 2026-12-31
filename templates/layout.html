@@ -66,30 +66,16 @@
          * page appears without waiting for any other script. */
         if (!('IntersectionObserver' in window)) return;
         html.classList.add('ak-reveal');
-        /* Arrived by scrolling off the end of the previous page into this one
-         * (js/next.js stored where the preview's top was on screen): glide its
-         * whole top — header image, title, subtitle, sidebar, text — from there
-         * into place, together, instead of the normal arrival. This is the
-         * Fluid Glass handover (SCROLL TO NEXT in styles.css). */
-        var from = null;
-        try { from = JSON.parse(sessionStorage.getItem('ak-next')); sessionStorage.removeItem('ak-next'); } catch (e) {}
-        var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!(from && from.path === location.pathname)) {
-          from = null;
-          html.classList.add('ak-enter');
-        } else if (!reduce) {
-          html.classList.add('ak-measuring'); // hidden until akReveal has the distance
-        } else {
-          from = null; // reduced motion: no glide, the content simply appears
-        }
-        function glide(s) {
-          html.style.setProperty('--from', s.by + 'px');
-          html.classList.add('ak-continue');
-          html.classList.toggle('is-headless', !s.header); // header was out of sight: fade it in
-        }
-        addEventListener('pagehide', function () {
-          html.classList.remove('ak-continue', 'ak-measuring', 'is-headless');
-        });
+        /* Arrived by scrolling off the end of the previous page into this one:
+         * the move was finished there, so this page draws in place. The blocks
+         * the preview showed (js/next.js counted them) stay put; the header and
+         * previous/next row fade in and the rest of the page is revealed just
+         * after (SCROLL TO NEXT in styles.css). */
+        var cont = null;
+        try { cont = JSON.parse(sessionStorage.getItem('ak-next')); sessionStorage.removeItem('ak-next'); } catch (e) {}
+        cont = cont && cont.path === location.pathname ? cont : null;
+        html.classList.add(cont ? 'ak-continue' : 'ak-enter');
+        addEventListener('pagehide', function () { html.classList.remove('ak-continue'); });
         /* .ak-enter lasts as long as the page's arrival (PAGE ARRIVAL). */
         document.addEventListener('animationend', function (e) {
           if (e.animationName === 'ak-clear') html.classList.remove('ak-enter');
@@ -131,27 +117,15 @@
           });
         }
         window.akReveal = function (root) {
-          /* The glide needs the distance between where the preview left this
-           * page's hero and where it really sits; measure it now, then play. */
-          if (from) {
-            var hero = document.querySelector('main .ak-hero');
-            from.by = hero ? Math.round(from.top - hero.getBoundingClientRect().top) : 0;
-            /* The preview showed this many body blocks (js/next.js counted
-             * them); mark exactly those as carried, before the first frame, so
-             * they stay with the glide and every later block stays hidden and
-             * reveals after it — no flash of the extra blocks. */
+          /* On a continuation the blocks the preview showed (cont.blocks) are
+           * already in place and must not replay (marked .ak-carried); every
+           * other block stays hidden a moment and then reveals, just after the
+           * header and previous/next row have faded in. */
+          if (cont) {
             var lead = document.querySelector('main .ak-post-body > .ak-post-part:first-child');
-            if (lead) [].slice.call(lead.children, 0, from.blocks || 0).forEach(function (el) { el.classList.add('ak-carried'); });
-            html.classList.remove('ak-measuring');
-            glide(from);
-            from = null;
-            /* Everything that was not in the preview stays hidden during the
-             * glide (its reveal stays paused) and reveals just after it. */
-            var done = false, run = function () { if (!done) { done = true; observe(root); } };
-            addEventListener('animationend', function end(e) {
-              if (e.animationName === 'ak-glide') { removeEventListener('animationend', end); run(); }
-            });
-            setTimeout(run, 900); /* safety, if the glide's animationend is missed */
+            if (lead) [].slice.call(lead.children, 0, cont.blocks || 0).forEach(function (el) { el.classList.add('ak-carried'); });
+            cont = null;
+            setTimeout(function () { observe(root); }, 450);
             return;
           }
           observe(root);

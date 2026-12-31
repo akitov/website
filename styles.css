@@ -22,7 +22,6 @@
 :root {
   --bg: #ededed;
   --card: #ffffff;
-  --ease-in-out: cubic-bezier(.645, .045, .355, 1); /* scroll-to-next glide */
   --accent: #e10000;
   --text: #1a1a1a;
   --text-2: #333;
@@ -1919,39 +1918,40 @@ h1, h2, h3, h4, h5, h6 {
 /* The live preview: a copy of the next item's real top, shown but inert (no
  * click area, out of the tab order and the accessibility tree — see the
  * `inert` attribute). It carries the page's own class, so its parts lay out
- * and reveal (PAGE FADE-IN) exactly as on the real page. A clear gap sets it
- * apart as what comes next. */
+ * and reveal (PAGE FADE-IN) exactly as on the real page.
+ * The gap before it is one value per layout (135 at 390, 200 at 1280), the same
+ * on every post and project: the preview's own title sits flush at the top of
+ * the preview (its hero margin is dropped here), so only this margin sets it. */
 .ak-next {
-  margin-top: calc(2 * var(--footer-gap));
+  margin-top: clamp(135px, calc(135px + 65 * var(--t)), 200px);
   pointer-events: none; /* belt and braces; `inert` already blocks it */
 }
+.ak-next .ak-hero { margin-top: 0; }
 
-/* The handover into the next page (ported from the Fluid Glass version). When
- * the reader reaches the end of the preview, js/next.js stores where its hero
- * is on screen and goes to the next page; that page starts with its whole top
- * (header image, title, subtitle, sidebar, text) at the same place and glides
- * it into position together. Nothing fades out and back in or jumps. The real
- * header fades in once the title has passed it, so it never overlaps.
- * --from is the remaining distance; layout.html's head sets it after measuring. */
+/* The hand-over (js/next.js) finishes the move on THIS page: it lifts the
+ * preview above a full-screen layer in the page colour and eases its title to
+ * the real place, so native scroll and iOS momentum no longer move it, then
+ * goes to the next page. */
+.ak-handover-back { position: fixed; inset: 0; background: var(--bg); z-index: 50; pointer-events: none; }
+.ak-next.ak-handover { z-index: 51; will-change: transform; } /* position: fixed is set inline */
+.ak-handing-over { overflow-anchor: none; } /* no scroll-anchor jumps while we drive it */
+
+/* The next page draws in place (the move was finished on the previous page): the
+ * blocks the preview showed are already there and don't replay, the header and
+ * previous/next row fade in, and the rest is revealed just after. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  .ak-measuring .ak-header ~ main { opacity: 0; animation: none; }
-  .ak-continue .ak-header ~ main { animation: ak-glide 800ms var(--ease-in-out) backwards; }
-  /* The elements that were in the preview carry whole in the glide, so they
-   * don't also fade/rise or replay. Everything else stays hidden during the
-   * glide and reveals just after it (layout.html's head defers the reveal). The
-   * previewed set matches js/next.js: a project shows its title and cover; a
-   * post its title and sidebar box, plus (desktop only) the start of the body. */
-  :root:is(.ak-measuring, .ak-continue) .ak-header ~ main
+  /* The previewed elements don't fade/rise or replay. The previewed set matches
+   * js/next.js: a project shows its title and cover; a post its title and
+   * sidebar box, plus (desktop only) the start of the body (.ak-carried). */
+  .ak-continue .ak-header ~ main
     :is(.ak-hero, .ak-project-cover, .ak-project-main > img, .ak-post-side,
         .ak-carried, .ak-carried > li) { animation: none; }
-  /* A list box has no reveal of its own (only its items do), so a non-carried
-   * list would stay visible; hide it until an item is revealed after the glide,
-   * so no extra block flashes. */
+  /* A list box has no reveal of its own (only its items do), so hide a
+   * non-carried list until an item is revealed, so no extra block flashes. */
   .ak-continue .ak-header ~ main .ak-post-part > :is(ol, ul):not(.ak-carried):not(:has(.is-seen)) { opacity: 0; }
-  .ak-continue.is-headless .ak-header,
-  .ak-continue .ak-prevnext { animation: ak-fade-in 400ms ease-out 450ms backwards; }
+  .ak-continue .ak-header,
+  .ak-continue .ak-prevnext { animation: ak-fade-in 400ms ease-out backwards; }
 }
-@keyframes ak-glide { from { transform: translateY(var(--from, 0px)); } }
 
 /* Keyboard and no-JavaScript visitors are not stuck: the "Next: …" link is
  * hidden until focused, then shown as a plain button near the top. */
