@@ -187,7 +187,7 @@ the page's own background colour while the title, then the subtitle, slide up
 and the main image settles. On the visit's first page this takes 1.9s, and
 alongside it the header unrolls from its red line: its title slides up, the
 menu and the small photo fade in, and last the hand of "Welcome 👋" waves
-(until 2.1s). After that it takes 1.1s and the header
+(until 1.8s). After that it takes 1.1s and the header
 stands still, except for About's "ak" logo, which comes out of a red drop every
 time (`assets/ak-drop.svg`, a film strip of 42 drawings made from the logo; a
 new logo needs a new strip). Between About and another page (`.ak-swap`; the tab remembers the last

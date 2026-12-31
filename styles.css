@@ -331,9 +331,9 @@ a { color: inherit; }
   .ak-enter:not(.ak-greeted) :is(.ak-hamburger, .ak-avatar:not(.is-logo), .ak-nav-link > span) { animation: ak-fade-in 500ms ease-out 700ms backwards; }
   .ak-enter:not(.ak-greeted) .ak-page-title { animation: ak-slide-up 500ms var(--settle) 700ms backwards; }
   .ak-enter:not(.ak-greeted) .is-logo { --at: 910ms; }
-  /* "Welcome 👋": once the title is in place, the hand waves from the wrist.
-   * It outlasts the arrival, so it hangs on .ak-reveal, not .ak-enter. */
-  .ak-reveal:not(.ak-greeted) .ak-wave { animation: ak-wave 900ms ease-in-out 1200ms; }
+  /* "Welcome 👋": once the title looks in place (its slide ends softly, at
+   * 1200ms), the hand waves from the wrist. */
+  .ak-reveal:not(.ak-greeted) .ak-wave { animation: ak-wave 900ms ease-in-out 900ms; }
 }
 @keyframes ak-wave {
   18% { transform: rotate(-12deg); }
