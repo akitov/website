@@ -65,7 +65,31 @@
          * akReveal() runs right after the footer (end of this file), so the
          * page appears without waiting for any other script. */
         if (!('IntersectionObserver' in window)) return;
-        html.classList.add('ak-reveal', 'ak-enter');
+        html.classList.add('ak-reveal');
+        /* Arrived by scrolling off the end of the previous page into this one
+         * (js/next.js stored where the preview's top was on screen): glide its
+         * whole top — header image, title, subtitle, sidebar, text — from there
+         * into place, together, instead of the normal arrival. This is the
+         * Fluid Glass handover (SCROLL TO NEXT in styles.css). */
+        var from = null;
+        try { from = JSON.parse(sessionStorage.getItem('ak-next')); sessionStorage.removeItem('ak-next'); } catch (e) {}
+        var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!(from && from.path === location.pathname)) {
+          from = null;
+          html.classList.add('ak-enter');
+        } else if (!reduce) {
+          html.classList.add('ak-measuring'); // hidden until akReveal has the distance
+        } else {
+          from = null; // reduced motion: no glide, the content simply appears
+        }
+        function glide(s) {
+          html.style.setProperty('--from', s.by + 'px');
+          html.classList.add('ak-continue');
+          html.classList.toggle('is-headless', !s.header); // header was out of sight: fade it in
+        }
+        addEventListener('pagehide', function () {
+          html.classList.remove('ak-continue', 'ak-measuring', 'is-headless');
+        });
         /* .ak-enter lasts as long as the page's arrival (PAGE ARRIVAL). */
         document.addEventListener('animationend', function (e) {
           if (e.animationName === 'ak-clear') html.classList.remove('ak-enter');
@@ -94,6 +118,15 @@
           first = false;
         }, { threshold: steps, rootMargin: '1000000px 0px 0px 0px' });
         window.akReveal = function (root) {
+          /* The glide needs the distance between where the preview left this
+           * page's hero and where it really sits; measure it now, then play. */
+          if (from) {
+            var hero = document.querySelector('main .ak-hero');
+            from.by = hero ? Math.round(from.top - hero.getBoundingClientRect().top) : 0;
+            html.classList.remove('ak-measuring');
+            glide(from);
+            from = null;
+          }
           /* Tiles that Masonry is about to move (wide windows only) wait until
            * js/masonry.js passes their grid in, or for 3s at most. The query
            * must match styles.css. */

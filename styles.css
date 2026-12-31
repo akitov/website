@@ -22,6 +22,7 @@
 :root {
   --bg: #ededed;
   --card: #ffffff;
+  --ease-in-out: cubic-bezier(.645, .045, .355, 1); /* scroll-to-next glide */
   --accent: #e10000;
   --text: #1a1a1a;
   --text-2: #333;
@@ -1905,4 +1906,62 @@ h1, h2, h3, h4, h5, h6 {
  * unchanged. */
 @media (max-resolution: 1.49dppx) {
   .ak-nav-link:not(.is-active) { font-weight: 500; }
+}
+
+/* ------------------------- SCROLL TO NEXT ------------------------- */
+
+/* Blog posts and project pages flow on into the next item (js/next.js); the
+ * last leads back to the first, so the reader is never at a dead end. The
+ * footer belongs to the listing pages (home, notes, categories, about, 404);
+ * on these pages the preview of the next item takes its place. */
+:is(.ak-post-page, .ak-project-page) ~ .ak-footer { display: none; }
+
+/* The live preview: a copy of the next item's real top, shown but inert (no
+ * click area, out of the tab order and the accessibility tree — see the
+ * `inert` attribute). It carries the page's own class, so its parts lay out
+ * and reveal (PAGE FADE-IN) exactly as on the real page. A clear gap sets it
+ * apart as what comes next. */
+.ak-next {
+  margin-top: calc(2 * var(--footer-gap));
+  pointer-events: none; /* belt and braces; `inert` already blocks it */
+}
+
+/* The handover into the next page (ported from the Fluid Glass version). When
+ * the reader reaches the end of the preview, js/next.js stores where its hero
+ * is on screen and goes to the next page; that page starts with its whole top
+ * (header image, title, subtitle, sidebar, text) at the same place and glides
+ * it into position together. Nothing fades out and back in or jumps. The real
+ * header fades in once the title has passed it, so it never overlaps.
+ * --from is the remaining distance; layout.html's head sets it after measuring. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .ak-measuring .ak-header ~ main { opacity: 0; animation: none; }
+  .ak-continue .ak-header ~ main { animation: ak-glide 800ms var(--ease-in-out) backwards; }
+  /* The top carries whole in the glide, so its parts don't also fade/rise. */
+  :root:is(.ak-measuring, .ak-continue) .ak-header ~ main
+    :is(.ak-hero, .ak-side-box, .ak-post-side, .ak-project-cover,
+        .ak-post-part:first-child > *, .ak-project-main > img, .ak-project-body > *) { animation: none; }
+  .ak-continue.is-headless .ak-header,
+  .ak-continue .ak-prevnext { animation: ak-fade-in 400ms ease-out 450ms backwards; }
+}
+@keyframes ak-glide { from { transform: translateY(var(--from, 0px)); } }
+
+/* Keyboard and no-JavaScript visitors are not stuck: the "Next: …" link is
+ * hidden until focused, then shown as a plain button near the top. */
+.ak-next-skip:focus {
+  position: fixed;
+  top: calc(var(--gutter-frame) + 8px);
+  left: var(--gutter-frame);
+  z-index: 5;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: .5em .8em;
+  clip-path: none;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-weight: 500;
+  text-decoration: none;
 }
