@@ -70,8 +70,16 @@
         document.addEventListener('animationend', function (e) {
           if (e.animationName === 'ak-clear') html.classList.remove('ak-enter');
         });
-        /* No swap if the old photo isn't there at once. */
         document.addEventListener('animationstart', function (e) {
+          /* As "Welcome 👋" slides up: how far "Welcome" alone is from the
+           * middle, half of the hand and the space before it (--room). */
+          if (e.animationName === 'ak-slide-up' && e.target.matches('.ak-page-title') && e.target.querySelector('.ak-wave')) {
+            var word = document.createRange(), text = e.target.querySelector('.ak-wave').previousSibling;
+            word.setStart(text, 0);
+            word.setEnd(text, text.length - 1);
+            e.target.style.setProperty('--room', (e.target.getBoundingClientRect().width - word.getBoundingClientRect().width) / 2 + 'px');
+          }
+          /* No swap if the old photo isn't there at once. */
           if (e.target.matches('img.ak-avatar-out:not(.is-in)')) html.classList.remove('ak-swap');
         });
         var steps = [];
