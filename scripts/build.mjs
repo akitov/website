@@ -892,21 +892,18 @@ function projectPreview(p) {
   const title = p.title || p.slug;
   const own = (src) => (isRelative(src) ? projectUrl(p) + src.replace(/^\.\//, '') : src);
   const cover = fm.cover ? own(fm.cover) : '';
-  const [bodyMd] = p.body.split(/^<!--\s*gallery\s*-->\s*$/m);
-  const [bodyHtml] = splitDisclaimer(marked.parse(bodyMd));
-  const lead = bodyLeadIn(opticalEdges(bodyHtml, 'first-of-type'));
-  return `<${cover ? 'div' : 'article'} class="ak-project-inner${cover ? ' is-head' : ''}">
-      ${hero(esc(title), p.subtitle ? esc(p.subtitle) : '')}${cover ? `
+  const heroHtml = hero(esc(title), p.subtitle ? esc(p.subtitle) : '');
+  // The next project's title, subtitle and cover only (no body, no sidebar):
+  // the reader notices the handover, then the rest comes on the real page.
+  if (cover) {
+    return `<div class="ak-project-inner is-head">
+      ${heroHtml}
       </div>
-      <div class="ak-project-cover">${img(cover, title)}</div>
-      <article class="ak-project-inner">` : ''}
-      <div class="ak-project-body-wrap">
-        <div class="ak-project-main">
-          ${p.images[0] && !cover ? img(p.images[0], title) : ''}
-          <div class="ak-project-body">${lead}</div>
-        </div>
-        ${projectSide(p)}
-      </div>
+      <div class="ak-project-cover">${img(cover, title)}</div>`;
+  }
+  return `<article class="ak-project-inner">
+      ${heroHtml}${p.images[0] ? `
+      <div class="ak-project-body-wrap"><div class="ak-project-main">${img(p.images[0], title)}</div></div>` : ''}
       </article>`;
 }
 

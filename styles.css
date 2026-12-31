@@ -1936,12 +1936,19 @@ h1, h2, h3, h4, h5, h6 {
 @media screen and (prefers-reduced-motion: no-preference) {
   .ak-measuring .ak-header ~ main { opacity: 0; animation: none; }
   .ak-continue .ak-header ~ main { animation: ak-glide 800ms var(--ease-in-out) backwards; }
-  /* The top carries whole in the glide, so its parts don't also fade/rise. */
+  /* The elements that were in the preview carry whole in the glide, so they
+   * don't also fade/rise or replay. Everything else stays hidden during the
+   * glide and reveals just after it (layout.html's head defers the reveal). The
+   * previewed set matches js/next.js: a project shows its title and cover; a
+   * post its title and sidebar box, plus (desktop only) the start of the body. */
   :root:is(.ak-measuring, .ak-continue) .ak-header ~ main
-    :is(.ak-hero, .ak-side-box, .ak-post-side, .ak-project-cover,
-        .ak-post-part:first-child > *, .ak-project-main > img, .ak-project-body > *) { animation: none; }
+    :is(.ak-hero, .ak-project-cover, .ak-project-main > img, .ak-post-side) { animation: none; }
   .ak-continue.is-headless .ak-header,
   .ak-continue .ak-prevnext { animation: ak-fade-in 400ms ease-out 450ms backwards; }
+}
+/* Desktop posts also preview the start of the body (up to ~half the sidebar). */
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 761px) {
+  :root:is(.ak-measuring, .ak-continue) .ak-post-page .ak-post-part:first-child > * { animation: none; }
 }
 @keyframes ak-glide { from { transform: translateY(var(--from, 0px)); } }
 

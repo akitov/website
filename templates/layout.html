@@ -117,6 +117,19 @@
           });
           first = false;
         }, { threshold: steps, rootMargin: '1000000px 0px 0px 0px' });
+        /* Observe every paused group so it reveals when it scrolls in. Tiles
+         * that Masonry is about to move (wide windows only) wait until
+         * js/masonry.js passes their grid in, or for 3s at most. The query must
+         * match styles.css. */
+        function observe(root) {
+          var grid = root ? null : document.querySelector('[data-work-grid], [data-post-grid]');
+          if (grid && matchMedia('(max-width: 760px)').matches) grid = null;
+          if (grid) setTimeout(function () { observe(grid); }, 3000);
+          (root || document.body).querySelectorAll('*').forEach(function (el) {
+            if (grid && grid.contains(el)) return;
+            if (getComputedStyle(el).animationPlayState.indexOf('paused') > -1) io.observe(el);
+          });
+        }
         window.akReveal = function (root) {
           /* The glide needs the distance between where the preview left this
            * page's hero and where it really sits; measure it now, then play. */
@@ -126,17 +139,16 @@
             html.classList.remove('ak-measuring');
             glide(from);
             from = null;
+            /* Everything that was not in the preview stays hidden during the
+             * glide (its reveal stays paused) and reveals just after it. */
+            var done = false, run = function () { if (!done) { done = true; observe(root); } };
+            addEventListener('animationend', function end(e) {
+              if (e.animationName === 'ak-glide') { removeEventListener('animationend', end); run(); }
+            });
+            setTimeout(run, 900); /* safety, if the glide's animationend is missed */
+            return;
           }
-          /* Tiles that Masonry is about to move (wide windows only) wait until
-           * js/masonry.js passes their grid in, or for 3s at most. The query
-           * must match styles.css. */
-          var grid = root ? null : document.querySelector('[data-work-grid], [data-post-grid]');
-          if (grid && matchMedia('(max-width: 760px)').matches) grid = null;
-          if (grid) setTimeout(window.akReveal, 3000, grid);
-          (root || document.body).querySelectorAll('*').forEach(function (el) {
-            if (grid && grid.contains(el)) return;
-            if (getComputedStyle(el).animationPlayState.indexOf('paused') > -1) io.observe(el);
-          });
+          observe(root);
         };
       })();
     </script>

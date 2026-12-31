@@ -15,32 +15,49 @@
  * styles.css). Keyboard and no-JavaScript visitors use the visually hidden
  * "Next: …" link instead (it shows on focus); the preview needs none of this. */
 
+// How much of the viewport the handover always moves, at least, so the reader
+// notices it. One tunable value (a fraction of the screen height).
+const MIN_GLIDE = 0.15;
+
 const box = document.querySelector('.ak-next');
 const tpl = document.querySelector('.ak-next-tpl');
 const curHero = document.querySelector('main .ak-hero');
 
 if (box && tpl && curHero && box.dataset.nextHref) {
-  const EVENTS = ['scroll', 'wheel', 'touchstart', 'keydown', 'pointerdown'];
-  // Build the preview only once the reader actually starts moving the page.
-  // Until then the next item's text lives solely in the inert <template>, so a
-  // search engine that renders the page but never scrolls never sees it, and
-  // nothing happens on load.
-  const start = () => { EVENTS.forEach((t) => removeEventListener(t, start)); init(); };
-  EVENTS.forEach((t) => addEventListener(t, start, { passive: true }));
+  const nav = performance.getEntriesByType('navigation')[0];
+  if (nav && nav.type === 'back_forward') {
+    // Reloaded by Back/Forward: build now (not on interaction) so the document
+    // is its full height before the browser restores the scroll position.
+    init(true);
+  } else {
+    const EVENTS = ['scroll', 'wheel', 'touchstart', 'keydown', 'pointerdown'];
+    // Otherwise build only once the reader starts moving the page. Until then
+    // the next item's text lives solely in the inert <template>, so a search
+    // engine that renders the page but never scrolls never sees it, and nothing
+    // happens on load.
+    const start = () => { EVENTS.forEach((t) => removeEventListener(t, start)); init(false); };
+    EVENTS.forEach((t) => addEventListener(t, start, { passive: true }));
+  }
 }
 
-function init() {
+function init(restored) {
   box.appendChild(tpl.content.cloneNode(true));
   // Reveal its parts as they scroll in, like the rest of the page.
   if (window.akReveal) akReveal(box);
 
+  const phone = () => matchMedia('(max-width: 760px)').matches; // the site's own breakpoint
   const sideSel = '.ak-side-box, .ak-project-side';
-  const blockSel = '.ak-post-body > .ak-post-part > :not(ol, ul), .ak-post-body > .ak-post-part > :is(ol, ul), .ak-project-body > *';
+  const blockSel = '.ak-post-body > .ak-post-part > :not(ol, ul), .ak-post-body > .ak-post-part > :is(ol, ul)';
 
-  // Whole blocks from the start until they cover about half the sidebar's
-  // height; all of it if there is less. Measured live, so it is right at every
-  // width and once the images have set their height.
+  // What the preview shows below the subtitle, by the layout actually in use
+  // (re-run on resize/rotate): on the phone layout a post shows nothing past
+  // the sidebar box; on desktop, whole body blocks until they cover about half
+  // the sidebar's height, stopping before the next heading. Projects carry no
+  // body here at all (built that way), so this only trims posts.
   function trim() {
+    const bodyEl = box.querySelector('.ak-post-body');
+    if (bodyEl) bodyEl.style.display = phone() ? 'none' : '';
+    if (!bodyEl || phone()) return;
     const side = box.querySelector(sideSel);
     const blocks = box.querySelectorAll(blockSel);
     if (!side || !blocks.length) return;
@@ -86,7 +103,10 @@ function init() {
     const realTitle = docY(curHero);                             // the title's place on the real page
     let titleY = docY(title);
     let bottomY = box.getBoundingClientRect().bottom + window.scrollY;
-    target = Math.round(Math.min(bottomY - vh + margin, titleY - realTitle)); // (a) or (b), whichever first
+    // (a) the end of the preview is in view, or (b) the title has climbed to
+    // MIN_GLIDE above its real place — whichever first. Stopping at (b), not at
+    // the real place itself, leaves a visible glide (never a pull-down).
+    target = Math.round(Math.min(bottomY - vh + margin, titleY - realTitle - MIN_GLIDE * vh));
     // On a very short current item the preview is near the top already; require
     // at least this much scroll, so one wheel notch or PageDown can't skip on
     // by accident. Shifting the preview down keeps the title/real-place match.
@@ -138,12 +158,42 @@ function init() {
     location.href = href;
   }
 
+  // While the browser restores the scroll position after Back/Forward it jumps
+  // the page to its end; that jump, and any leftover momentum, must not be read
+  // as the reader scrolling down. Suppress firing until it has settled.
+  let settling = false;
+  let settleTimer;
+  function settle() {
+    settling = true;
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => { settling = false; arm(); }, 500);
+  }
+
   function onScroll() {
     const y = window.scrollY;
-    if (y < target - prime) primed = true;                          // moved up, away from the end: arm it
-    else if (primed && !fired && y > lastY && y >= target - 2) go(); // their own downward scroll reached the end
+    if (y < target - prime) primed = true;                                       // moved up, away from the end: arm it
+    else if (!settling && primed && !fired && y > lastY && y >= target - 2) go(); // their own downward scroll reached the end
     lastY = y;
   }
+
+  // At the very end the page can't scroll further, so no scroll events arrive
+  // (this is the case after browser Back, when the page is restored at its
+  // end). A fresh, deliberate downward gesture there — a key, a wheel notch, a
+  // touch drag — still hands over. It never fires on its own, and leftover
+  // wheel momentum right after a restore is ignored.
+  function edge() { if (!fired && !settling && window.scrollY >= target - 4) go(); }
+  const KEYS = ['PageDown', 'End', 'ArrowDown', ' ', 'Spacebar'];
+  addEventListener('keydown', (e) => { if (KEYS.indexOf(e.key) > -1) edge(); });
+  let wheelReady = performance.now() + 350;
+  addEventListener('wheel', (e) => { if (e.deltaY > 0 && performance.now() > wheelReady) edge(); }, { passive: true });
+  let touchY = null;
+  addEventListener('touchstart', (e) => { touchY = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (touchY == null) return;
+    const y = e.touches[0].clientY;
+    if (touchY - y > 6) edge(); // finger up = pull the page up = go down
+    touchY = y;
+  }, { passive: true });
 
   // Re-measure when the layout can change; keep it cheap with rAF.
   let pending = false;
@@ -155,6 +205,9 @@ function init() {
 
   measure();
   arm();
+  // Reloaded by Back/Forward: the scroll is about to be restored to the end, so
+  // wait for it to settle before arming, or it reads as a downward scroll.
+  if (restored) settle();
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', remeasure, { passive: true });
   // Phone browsers change height as the address bar hides/shows; re-measure so
@@ -162,6 +215,7 @@ function init() {
   if (window.visualViewport) visualViewport.addEventListener('resize', remeasure, { passive: true });
   // Sidebar/cover images change the heights once they load.
   box.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', remeasure, { once: true }); });
-  // Back / Forward to this page as the browser kept it: it is at the end again.
-  addEventListener('pageshow', (e) => { if (e.persisted) remeasure(); });
+  // Back / Forward to this page as the browser kept it (bfcache): it is at the
+  // end again, with the old armed state; re-measure and let it settle first.
+  addEventListener('pageshow', (e) => { if (e.persisted) { wheelReady = performance.now() + 350; remeasure(); settle(); } });
 }
