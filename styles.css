@@ -109,7 +109,7 @@
   --fs-tile-meta: clamp(12px, calc(12px + 5.493 * var(--t)), 15px);     /* 12 / 14.46 / 15 */
   /* +1px on phones (up to 440 wide), fading to 0 by 789: added to the text
    * below the hero on posts and projects (not the post sidebar's details)
-   * and to the listing tiles' headlines and excerpts (line heights grow in
+   * and to the project captions and the excerpts (line heights grow in
    * proportion). */
   --phone-plus: clamp(0px, calc(1.1433px - 2.5503 * var(--t)), 1px);
   --fs-tile-copy: clamp(14px, calc(14px + 4.641 * var(--t)), 16.2px);   /* 14 / 16.08 / 16.2 */
@@ -739,20 +739,16 @@ a { color: inherit; }
 .ak-post-meta .ak-type { color: #555; font-weight: 500; }
 
 /* Original h2.entry-title: Source Sans Pro 300, 2.75rem / 1.2. */
-/* Tile titles scale with their column (container units, see
- * .ak-post-grid-item) by one rule, --fs-tile-head. Two columns: 32px at a
- * 325px column (768) -> 37.4px at 397 (980, = the widest single column) ->
- * 41.6px at 554 (1456), capped; the 761-979 segment is in the tablet block.
- * One column: 30px at a 540px column. The project captions on the home page
- * use it as is (see .ak-work-tile-title), the Notes titles 15% larger, and
- * the quotes another 5% on top: Georgia Italic's x-height is that much
- * lower, so they look the same size. */
-.ak-post-title,
-.ak-post-grid .ak-quote,
+/* Project captions on the home page scale with their column (container
+ * units), see .ak-work-tile-title. Two columns: 32px at a 325px column (768)
+ * -> 37.4px at 397 (980, = the widest single column) -> 41.6px at 554 (1456),
+ * capped; the 761-979 segment is in the tablet block. One column: 30px at a
+ * 540px column. */
 .ak-work-tile-title { --fs-tile-head: min(41.6px, calc(26.78px + 2.675cqi)); }
+/* Notes tile titles: the page title's size. */
 .ak-post-title {
   font-family: var(--serif);
-  font-size: calc(1.15 * var(--fs-tile-head));
+  font-size: var(--fs-listing-h1);
   font-weight: var(--w-normal);
   color: #000;
   margin: 0 0 min(17.6px, max(calc(12px - 8.594 * var(--t)), calc(3.268px + 11.966 * var(--t))));
@@ -872,7 +868,9 @@ a { color: inherit; }
  * 1px #969696 rule; .author-meta Helvetica 300, 1rem. The 36 / 33.75px
  * padding (1em) and the mark offsets stop growing at 1456 like the font. */
 .ak-post-grid .ak-quote {
-  --fs-tq: calc(1.15 * 1.05 * var(--fs-tile-head)); /* the quote's size, see .ak-post-title */
+  /* 5% over the tile titles: Georgia Italic's x-height is that much lower,
+   * so they look the same size. */
+  --fs-tq: calc(1.05 * var(--fs-listing-h1));
   padding-left: 0;
   padding-bottom: clamp(0px, calc(5.886 * var(--t)), 3.11px);
   margin-bottom: clamp(0px, calc(23.55 * var(--t)), 11px);
@@ -1290,8 +1288,7 @@ a { color: inherit; }
 .ak-work-tile img { width: 100%; height: auto; display: block; }
 /* Baseline = image bottom + 46.7 / 44.1; next image = baseline + 41 / 38.2.
  * Long captions wrap.
- * Size: the Notes tile headline's (--fs-tile-head, so it follows the column
- * the same way) at 34.25 / 41.6 of it: 34.25px at 1456, the original's
+ * Size: --fs-tile-head, which follows the column, at 34.25 / 41.6 of it: 34.25px at 1456, the original's
  * /work/ caption (About Beige x-height). */
 .ak-work-tile-title {
   padding: calc(clamp(10px, calc(10px + 3.84 * var(--t)), 12.26px) + var(--lh) * .075) 0
@@ -1766,8 +1763,6 @@ a { color: inherit; }
   .ak-post-body-wrap { grid-template-columns: 18.6464% calc(78.5912% - var(--post-empty)); column-gap: 2.7624%; }
   .ak-hero p { max-width: 82.8729%; }
   /* home: tile title 32px at a 325px column -> 37.4px at 397 */
-  .ak-post-title,
-  .ak-post-grid .ak-quote,
   .ak-work-tile-title { --fs-tile-head: calc(7.625px + 7.5cqi); }
 }
 
@@ -1799,11 +1794,9 @@ a { color: inherit; }
 
   .ak-post-grid { grid-template-columns: 1fr; }
   .ak-post-grid.is-masonry .ak-post-grid-item { width: 100%; }
-  /* Tile headlines one column: 30px at a 540px column, 10% larger on phones
+  /* Project captions one column: 30px at a 540px column, 10% larger on phones
    * (columns up to 402px, 430 wide), the extra fading out by 760 (a 672px
    * column). */
-  .ak-post-title,
-  .ak-post-grid .ak-quote,
   .ak-work-tile-title { --fs-tile-head: calc(5.556cqi + min(.5556cqi, max(0px, calc(5.553px - .8258cqi))) + var(--phone-plus)); }
 
   .ak-work-grid { grid-template-columns: 1fr; }
