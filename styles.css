@@ -331,15 +331,18 @@ a { color: inherit; }
   .ak-enter:not(.ak-greeted) :is(.ak-hamburger, .ak-avatar:not(.is-logo), .ak-nav-link > span) { animation: ak-fade-in 500ms ease-out 553ms backwards; }
   .ak-enter:not(.ak-greeted) .ak-page-title { animation: ak-slide-up 500ms var(--settle) 553ms backwards; }
   .ak-enter:not(.ak-greeted) .is-logo { --at: 763ms; }
-  /* "Welcome 👋": once the title looks in place (its slide ends softly, at
-   * 1053ms), the hand waves from the wrist. */
-  .ak-reveal:not(.ak-greeted) .ak-wave { animation: ak-wave 900ms ease-in-out 753ms; }
+  /* "Welcome 👋": the hand comes last, once the title is at rest (within half a
+   * pixel; its slide ends softly, at 1053ms): it fades and grows from the wrist
+   * into the first swing of its wave. */
+  .ak-reveal:not(.ak-greeted) .ak-wave { animation: ak-wave 900ms ease-in-out 930ms backwards; }
 }
 @keyframes ak-wave {
-  18% { transform: rotate(-12deg); }
-  40% { transform: rotate(10deg); }
-  62% { transform: rotate(-7deg); }
-  82% { transform: rotate(4deg); }
+  from { opacity: 0; transform: rotate(14deg) scale(.5); animation-timing-function: ease-out; }
+  12% { opacity: 1; }
+  22% { transform: rotate(-12deg); }
+  43% { transform: rotate(10deg); }
+  64% { transform: rotate(-7deg); }
+  83% { transform: rotate(4deg); }
 }
 @keyframes ak-drop-in { from { background-position-x: 0; } to { background-position-x: calc(100% * 30 / 41); } }
 @keyframes ak-drop-out {
