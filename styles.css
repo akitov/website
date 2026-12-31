@@ -1928,11 +1928,11 @@ h1, h2, h3, h4, h5, h6 {
 }
 .ak-next .ak-hero { margin-top: 0; }
 
-/* The hand-over (js/next.js) finishes the move on THIS page: the page is frozen
- * at the take-over point, then the end of the old page and the preview move up
- * together while the old page fades out, and it goes to the next page. The
- * preview sits above the fading page. */
-.ak-next.ak-handover { position: relative; z-index: 1; }
+/* The hand-over (js/next.js) finishes the move on THIS page: the end of the old
+ * page (main) and the preview are fixed in place and move up together while the
+ * old page fades out, then it goes to the next page. js sets position:fixed on
+ * both inline; this keeps the preview above the fading page. */
+.ak-next.ak-handover { z-index: 1; }
 .ak-handing-over { overflow-anchor: none; } /* no scroll-anchor jumps while we drive it */
 
 /* The next page draws in place (the move was finished on the previous page): the

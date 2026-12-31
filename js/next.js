@@ -136,20 +136,56 @@ function init(armNow) {
   // place, open the next page. The speed sets the braking time, so a fast swipe
   // eases in; the title never passes its place.
   let raf = 0;
+  let phMain = null;
+  let phBox = null;
+  // Fix an element at a given screen rect, out of the flow, leaving a
+  // placeholder that keeps the document height. Then scrolling behind it (iOS
+  // momentum) and setting the scroll back have no visible effect.
+  function place(el, r) {
+    const ph = document.createElement('div');
+    ph.style.marginTop = getComputedStyle(el).marginTop;
+    ph.style.height = el.offsetHeight + 'px';
+    el.before(ph);
+    Object.assign(el.style, { position: 'fixed', top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', margin: '0' });
+    return ph;
+  }
   function takeOver() {
     fired = true;
-    const sTarget = titleDocY - realTitle;            // scroll where the title is in its place
-    const s0 = Math.min(window.scrollY, sTarget);     // never past it (an instant key jump snaps here)
-    if (s0 < window.scrollY) window.scrollTo({ top: s0, behavior: 'instant' });
-    const by = (titleDocY - s0) - realTitle;          // how far the title still has to rise (>= 0)
+    // Where the title lands: the place its title has on the real page. The next
+    // item is the same kind of page, so this is also where the next page draws
+    // its title at the top (scroll 0) — read fresh, before main is fixed (a
+    // fixed element no longer tracks the scroll).
+    const realNow = curHero.getBoundingClientRect().top + window.scrollY;
+    const s0 = window.scrollY;
     const v0 = Math.max(0, vY);                        // the downward scroll speed (px/s)
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Freeze the scroll here. Reserve the scrollbar's width so nothing shifts.
-    const sbw = window.innerWidth - document.documentElement.clientWidth;
-    document.documentElement.style.overflow = 'hidden';
-    if (sbw > 0) document.documentElement.style.paddingRight = sbw + 'px';
+    // The preview reveals itself as it scrolls in (PAGE FADE-IN), so a fast swipe
+    // can reach the trigger while its title is still settling. Finish that reveal
+    // now, so the preview's own layout can't drift under the glide and overshoot;
+    // keep the title where the reader sees it (no jerk) by pinning the preview's
+    // top to make up for the settle.
+    const hero = box.querySelector('.ak-hero');
+    const heroBefore = hero.getBoundingClientRect().top;
+    box.getAnimations({ subtree: true }).forEach((a) => { try { a.finish(); } catch (e) { /* unfinishable (e.g. infinite): leave it */ } });
+    const drift = heroBefore - hero.getBoundingClientRect().top; // how far the settle moved the title up
+    // Take the old page's end AND the preview out of scrolling together; capture
+    // both rects first, so fixing main does not move the preview.
+    const rMain = main.getBoundingClientRect();
+    const rBox = box.getBoundingClientRect();
+    phMain = place(main, rMain);
+    phBox = place(box, rBox);
+    box.style.top = (rBox.top + drift) + 'px'; // hold the title at heroBefore despite the settle
     document.documentElement.classList.add('ak-handing-over');
     box.classList.add('ak-handover'); // the preview sits above the fading page
+    // How far the title still has to rise (>= 0). If the reader slipped past its
+    // place (title already above it), start the unit at the place, nothing to rise.
+    let heroScreen = heroBefore;
+    let by = heroScreen - realNow;
+    if (by < 0) {
+      box.style.top = (rBox.top + drift - by) + 'px';
+      main.style.top = (rMain.top - by) + 'px';
+      by = 0;
+    }
     main.style.willChange = box.style.willChange = 'transform';
     // Cubic ease-out, whose start speed is 3*by/T; set T from the scroll speed
     // so the start matches it. The 130ms floor lets a fast swipe keep most of
@@ -157,11 +193,11 @@ function init(armNow) {
     const T = reduce ? 1 : Math.min(800, Math.max(130, v0 > 0 ? by * 3 / v0 * 1000 : 800));
     const startT = performance.now();
     const frame = (now) => {
-      const p = Math.min(1, (now - startT) / T);
-      // Move up by the eased distance; also undo any scroll that still slips
-      // past the freeze, so the two stay put and only this move shows.
-      const off = (window.scrollY - s0) - by * (1 - Math.pow(1 - p, 3));
-      box.style.transform = main.style.transform = `translateY(${off}px)`; // the two move together
+      // Clamp to [0, 1]: the first frame's timestamp can be a touch before
+      // startT, and a negative p would flip the curve and jerk the title down.
+      const p = Math.max(0, Math.min(1, (now - startT) / T));
+      const up = `translateY(${-by * (1 - Math.pow(1 - p, 3))}px)`; // pure move up, the two together
+      box.style.transform = main.style.transform = up;
       main.style.opacity = String(Math.max(0, 1 - p * 1.4)); // the old page fades, gone before the end
       if (p >= 1) return go(s0);
       raf = requestAnimationFrame(frame);
@@ -182,10 +218,9 @@ function init(armNow) {
     fired = armed = false;
     box.classList.remove('ak-handover');
     document.documentElement.classList.remove('ak-handing-over');
-    document.documentElement.style.overflow = '';
-    document.documentElement.style.paddingRight = '';
-    box.style.transform = box.style.willChange = '';
-    main.style.transform = main.style.opacity = main.style.willChange = '';
+    ['position', 'top', 'left', 'width', 'margin', 'transform', 'opacity', 'willChange'].forEach((p) => { box.style[p] = ''; main.style[p] = ''; });
+    if (phMain) { phMain.remove(); phMain = null; }
+    if (phBox) { phBox.remove(); phBox = null; }
     lastSeen = lastY = window.scrollY;
     lastT = performance.now();
     vY = 0;
@@ -221,10 +256,11 @@ function init(armNow) {
   addEventListener('resize', remeasure, { passive: true });
   if (window.visualViewport) visualViewport.addEventListener('resize', remeasure, { passive: true });
   box.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', remeasure, { once: true }); });
-  // After a Back/Forward restore (cache and reload), put the scroll back in
-  // front of the trigger if it landed in the blank room.
+  // Undo the hand-over only when the page is shown again (never on pagehide,
+  // which would drop the still-visible preview while the old page is on screen);
+  // then put the scroll back in front of the trigger if it landed in the blank
+  // room (cache; reload is handled on load below).
   addEventListener('pageshow', (e) => { if (e.persisted) { reset(); measure(); clampIfPast(); } });
-  addEventListener('pagehide', reset);
   // A reload (back_forward) restores the scroll around the load event; clamp
   // then, and again a little later in case the restore is slightly delayed.
   addEventListener('load', () => { clampIfPast(); setTimeout(clampIfPast, 80); });
