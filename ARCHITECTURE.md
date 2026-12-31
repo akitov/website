@@ -184,9 +184,10 @@ tracker loads `async` for the same reason.
 
 Every page arrives the same way (PAGE ARRIVAL in `styles.css`): it fades in from
 the page's own background colour while the title, then the subtitle, slide up
-and the main image settles. On the visit's first page this takes 1.9s and
-includes the header, whose menu labels slide up last; after that it takes 1.1s
-and the header stands still, except for About's "ak" logo, which slides up every
+and the main image settles. On the visit's first page this takes 1.9s, and
+alongside it the header unrolls from its red line: its title slides up, the
+menu and the small photo fade in. After that it takes 1.1s and the header
+stands still, except for About's "ak" logo, which slides up every
 time. Between About and another page (`.ak-swap`; the tab remembers the last
 page's address) the header's small photo first fades out, or the logo slides
 out, before the other comes in: every header carries both. It is plain CSS; the script in the

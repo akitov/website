@@ -273,12 +273,12 @@ a { color: inherit; }
 
 /* Every page arrives the same way, also on Back and Forward: a sheet in the
  * page's own colour lies over it and fades away. The title slides up out of its
- * own line, and right after it the subtitle, as the menu's labels do; the main
+ * own line, and right after it the subtitle; the main
  * image fades in a little enlarged and settles. A post without an image has its
  * details box there instead. The header stands still above the sheet, except on
- * the visit's first page: there the sheet covers it too, everything is slower,
- * and the menu's labels slide up last. The small photo in the header and
- * About's logo take turns, see below.
+ * the visit's first page: there everything is slower, and alongside it the red
+ * line draws itself, the header unrolls from it and its contents appear. The
+ * small photo in the header and About's logo take turns, see below.
  * --arrive is the whole length, the sheet is gone after a third of it. The
  * script in the page's head sets .ak-enter and takes it off when the sheet's
  * animation ends (--arrive), so nothing may end later. Clicks go through it. */
@@ -296,7 +296,7 @@ a { color: inherit; }
     pointer-events: none;
     animation: ak-clear var(--arrive) both;
   }
-  .ak-enter.ak-greeted .ak-header { position: relative; z-index: 3; }
+  .ak-enter .ak-header { position: relative; z-index: 3; }
   .ak-enter main h1 { animation: ak-slide-up calc(.4 * var(--arrive)) var(--settle) calc(.24 * var(--arrive)) backwards; }
   .ak-enter .ak-hero p { animation: ak-slide-up 500ms var(--settle) calc(.3 * var(--arrive)) backwards; }
   .ak-enter .ak-project-page .ak-hero p { animation-delay: calc(.3 * var(--arrive) + 70ms); } /* one-liners: a touch later, to be seen after the title */
@@ -313,13 +313,22 @@ a { color: inherit; }
   .ak-enter.ak-swap .ak-avatar { border-radius: 0; }
   .ak-enter.ak-swap .ak-avatar img, .ak-enter .is-logo .ak-logo { animation: var(--turn) 500ms var(--settle) calc(.24 * var(--arrive)) backwards; }
   .ak-enter.ak-swap .ak-avatar .ak-avatar-out { display: block; animation: var(--turn) 200ms ease-out reverse forwards; }
-  .ak-enter:not(.ak-greeted) :is(.ak-nav-link > span, .is-logo .ak-logo) {
-    animation: ak-slide-up 500ms var(--settle) calc(700ms + var(--i, 0) * 70ms) backwards;
-  }
+  /* The visit's first page: the header, then what is in it. To let the menu's
+   * labels slide up too, move them from the fade to the title's rule. */
+  .ak-enter:not(.ak-greeted) .ak-header { animation: ak-unroll 800ms cubic-bezier(.645, .045, .355, 1) backwards; }
+  .ak-enter:not(.ak-greeted) :is(.ak-hamburger, .ak-avatar:not(.is-logo), .ak-nav-link > span) { animation: ak-fade-in 500ms ease-out 700ms backwards; }
+  .ak-enter:not(.ak-greeted) .ak-page-title { animation: ak-slide-up 500ms var(--settle) 700ms backwards; }
+  .ak-enter:not(.ak-greeted) .is-logo .ak-logo { animation-delay: 910ms; }
 }
 @keyframes ak-clear {
   from, 15% { opacity: 1; animation-timing-function: ease-in-out; }
   32%, to { opacity: 0; }
+}
+/* From a line at the top edge to past all edges, for the shadow. */
+@keyframes ak-unroll {
+  from { clip-path: inset(0 50% calc(100% - 4px) round var(--radius)); }
+  45% { clip-path: inset(0 0 calc(100% - 4px) round var(--radius)); }
+  to { clip-path: inset(-12px round var(--radius)); }
 }
 /* In up and settle, the clip moves against the transform, so the element's own
  * box is the window it moves in. */
@@ -384,8 +393,6 @@ a { color: inherit; }
 }
 .ak-nav-link:hover { color: var(--accent); }
 .ak-nav-link > span { display: block; }
-.ak-nav-link:nth-child(2) { --i: 1; }
-.ak-nav-link:nth-child(3) { --i: 2; }
 /* Hovered link: the label rolls up and its copy (a text shadow one line below)
  * takes its place. The label's clip moves against the roll, so its own line is
  * the window. When a page change cuts a roll off, the next page finishes it
@@ -413,8 +420,9 @@ a { color: inherit; }
 .ak-greeted .ak-title-name { display: inline; }
 .ak-page-title {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
   font-family: var(--serif);
   font-size: var(--fs-site-name);
   font-weight: var(--w-normal);
@@ -439,9 +447,8 @@ a { color: inherit; }
 }
 .ak-avatar img { --turn: ak-fade-in; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 /* The "ak" logo, on About: three quarters of the photo's box, 1px above its
- * middle, as only the k is tall. No circle, it would cut the letters. --i: on
- * the visit's first page it slides up right after the menu's labels. */
-.ak-avatar.is-logo { --i: 3; border-radius: 0; }
+ * middle, as only the k is tall. No circle, it would cut the letters. */
+.ak-avatar.is-logo { border-radius: 0; }
 .ak-avatar .ak-logo { --turn: ak-slide-up; width: 75%; height: 75%; margin: calc(12.5% - 1px) 12.5%; border-radius: 0; }
 /* The other one of the two, only while it leaves (PAGE ARRIVAL). */
 .ak-avatar-out { display: none; position: absolute; inset: 0; pointer-events: none; }
