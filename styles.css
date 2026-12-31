@@ -330,7 +330,7 @@ a { color: inherit; }
   .ak-enter:not(.ak-greeted) .ak-header { animation: ak-unroll 588ms backwards; }
   .ak-enter:not(.ak-greeted) :is(.ak-hamburger, .ak-avatar:not(.is-logo), .ak-nav-link > span) { animation: ak-fade-in 500ms ease-out 553ms backwards; }
   .ak-enter:not(.ak-greeted) .ak-page-title { animation: ak-slide-up 500ms var(--settle) 553ms backwards; }
-  .ak-enter:not(.ak-greeted) .is-logo { --at: 910ms; }
+  .ak-enter:not(.ak-greeted) .is-logo { --at: 763ms; }
   /* "Welcome 👋": once the title looks in place (its slide ends softly, at
    * 1053ms), the hand waves from the wrist. */
   .ak-reveal:not(.ak-greeted) .ak-wave { animation: ak-wave 900ms ease-in-out 753ms; }
