@@ -99,6 +99,8 @@
   /* Font sizes, 390 -> 1280 */
   /* Listing page titles (home "Welcome", categories, 404, /work/): 24 / 44.2 / 46 */
   --fs-listing-h1: clamp(24px, calc(24px + 45.13 * var(--t)), 46px);
+  /* Notes tile titles: the same size for now, but set on their own. */
+  --fs-note-title: clamp(24px, calc(24px + 45.13 * var(--t)), 46px);
   --fs-h1: clamp(1.625rem, calc(22.75px + 9.65 * var(--t)), 2rem);
   --fs-quote: clamp(1.125rem, calc(15.75px + 8.55 * var(--t)), 1.5rem);
   --fs-h3: clamp(1.0625rem, calc(14.875px + 5.375 * var(--t)), 1.25rem);
@@ -745,10 +747,9 @@ a { color: inherit; }
  * capped; the 761-979 segment is in the tablet block. One column: 30px at a
  * 540px column. */
 .ak-work-tile-title { --fs-tile-head: min(41.6px, calc(26.78px + 2.675cqi)); }
-/* Notes tile titles: the page title's size. */
 .ak-post-title {
   font-family: var(--serif);
-  font-size: var(--fs-listing-h1);
+  font-size: var(--fs-note-title);
   font-weight: var(--w-normal);
   color: #000;
   margin: 0 0 min(17.6px, max(calc(12px - 8.594 * var(--t)), calc(3.268px + 11.966 * var(--t))));
@@ -870,7 +871,7 @@ a { color: inherit; }
 .ak-post-grid .ak-quote {
   /* 5% over the tile titles: Georgia Italic's x-height is that much lower,
    * so they look the same size. */
-  --fs-tq: calc(1.05 * var(--fs-listing-h1));
+  --fs-tq: calc(1.05 * var(--fs-note-title));
   padding-left: 0;
   padding-bottom: clamp(0px, calc(5.886 * var(--t)), 3.11px);
   margin-bottom: clamp(0px, calc(23.55 * var(--t)), 11px);
