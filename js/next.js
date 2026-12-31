@@ -42,6 +42,7 @@ function init(armNow) {
 
   const phone = () => matchMedia('(max-width: 760px)').matches; // the site's own breakpoint
   const vh = () => window.innerHeight;
+  const main = document.querySelector('main');
   const sideSel = '.ak-side-box, .ak-project-side';
   const blockSel = '.ak-post-body > .ak-post-part > :not(ol, ul), .ak-post-body > .ak-post-part > :is(ol, ul)';
 
@@ -119,47 +120,49 @@ function init(armNow) {
   addEventListener('touchstart', () => { armed = true; }, { passive: true });
   addEventListener('pointerdown', () => { armed = true; }, { passive: true });
 
-  function go() {
+  function go(s0) {
     const href = box.dataset.nextHref;
+    window.scrollTo({ top: s0, behavior: 'instant' }); // leave at the take-over position, so Back restores it (never the blank room)
     try {
       sessionStorage.setItem('ak-next', JSON.stringify({ path: new URL(href, location.href).pathname, blocks: shownBlocks }));
     } catch (e) { /* no storage: the next page just arrives like any other */ }
     location.href = href;
   }
 
-  // Step 2/3: fix the preview (so scroll and iOS momentum no longer move it) and
-  // ease its title to its real place with a cubic that starts at the current
-  // speed — a fast swipe brakes smoothly, the title never passes its place —
-  // then go. A placeholder keeps the document height so the page can scroll on.
+  // Step 2/3: freeze the page at the take-over point (momentum stops; this is
+  // what Back restores) and move the end of the old page and the preview up
+  // together as one unit, the old page fading out as it goes, so it is gone
+  // before the next page's header shows; then, once the title is in its real
+  // place, open the next page. The speed sets the braking time, so a fast swipe
+  // eases in; the title never passes its place.
   let raf = 0;
-  let placeholder = null;
   function takeOver() {
     fired = true;
-    const rect = box.getBoundingClientRect();
-    // How far the title still is below its real place. A scroll that jumped past
-    // the trigger (an instant key press) pins at the place (by 0) rather than
-    // starting off-screen.
-    const by = Math.max(0, Math.min(rect.top - realTitle, 0.6 * vh()));
+    const sTarget = titleDocY - realTitle;            // scroll where the title is in its place
+    const s0 = Math.min(window.scrollY, sTarget);     // never past it (an instant key jump snaps here)
+    if (s0 < window.scrollY) window.scrollTo({ top: s0, behavior: 'instant' });
+    const by = (titleDocY - s0) - realTitle;          // how far the title still has to rise (>= 0)
     const v0 = Math.max(0, -vY);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    placeholder = document.createElement('div');
-    placeholder.style.marginTop = getComputedStyle(box).marginTop;
-    placeholder.style.height = box.offsetHeight + 'px';
-    box.before(placeholder);
-    Object.assign(box.style, { position: 'fixed', top: (realTitle + by) + 'px', left: rect.left + 'px', width: rect.width + 'px', margin: '0' });
-    box.classList.add('ak-handover');
-    const back = document.createElement('div');
-    back.className = 'ak-handover-back';
-    document.body.appendChild(back);
+    // Freeze the scroll here. Reserve the scrollbar's width so nothing shifts.
+    const sbw = window.innerWidth - document.documentElement.clientWidth;
+    document.documentElement.style.overflow = 'hidden';
+    if (sbw > 0) document.documentElement.style.paddingRight = sbw + 'px';
     document.documentElement.classList.add('ak-handing-over');
+    box.classList.add('ak-handover'); // the preview sits above the fading page
+    main.style.willChange = box.style.willChange = 'transform';
     // Cubic ease-out (initial slope 3); duration from the speed so the start
     // matches it. Slow scrolling lands over the long Fluid-Glass-like time.
     const T = reduce ? 1 : Math.min(800, Math.max(280, v0 > 0 ? by * 3 / v0 * 1000 : 800));
     const startT = performance.now();
     const frame = (now) => {
       const p = Math.min(1, (now - startT) / T);
-      box.style.transform = `translateY(${-by * (1 - Math.pow(1 - p, 3))}px)`;
-      if (p >= 1) return go();
+      // Move up by the eased distance; also undo any scroll that still slips
+      // past the freeze, so the two stay put and only this move shows.
+      const off = (window.scrollY - s0) - by * (1 - Math.pow(1 - p, 3));
+      box.style.transform = main.style.transform = `translateY(${off}px)`; // the two move together
+      main.style.opacity = String(Math.max(0, 1 - p * 1.4)); // the old page fades, gone before the end
+      if (p >= 1) return go(s0);
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -177,11 +180,11 @@ function init(armNow) {
     cancelAnimationFrame(raf);
     fired = armed = false;
     box.classList.remove('ak-handover');
-    ['position', 'top', 'left', 'width', 'margin', 'transform'].forEach((p) => { box.style[p] = ''; });
     document.documentElement.classList.remove('ak-handing-over');
-    const back = document.querySelector('.ak-handover-back');
-    if (back) back.remove();
-    if (placeholder) { placeholder.remove(); placeholder = null; }
+    document.documentElement.style.overflow = '';
+    document.documentElement.style.paddingRight = '';
+    box.style.transform = box.style.willChange = '';
+    main.style.transform = main.style.opacity = main.style.willChange = '';
     lastSeen = lastY = window.scrollY;
     lastT = performance.now();
     vY = 0;
