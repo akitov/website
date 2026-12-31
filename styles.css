@@ -514,7 +514,7 @@ a { color: inherit; }
 }
 /* Opening the menu (js/main.js) uncovers the card while the tiles rise into
  * place one after another. */
-.ak-menu-tile { -webkit-tap-highlight-color: transparent; }
+.ak-menu-tile { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 @media (prefers-reduced-motion: no-preference) {
   .ak-menu-tile { animation: ak-tile-in .45s cubic-bezier(.2, .7, .2, 1) backwards; }
   .ak-menu-tile:nth-child(2) { animation-delay: 60ms; }
@@ -529,9 +529,8 @@ a { color: inherit; }
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.13), inset 0 -1px 0 rgba(255, 255, 255, 0.3);
   color: #7a7a7a;
 }
-/* Pressed: complete at once, and it stays (.is-pressed, js/main.js) until the
- * next page is there, so nothing is cut off half way. */
-.ak-menu-tile:is(:active, .is-pressed) {
+/* Pressed (js/main.js): at once, and until the next page is there. */
+.ak-menu-tile.is-pressed {
   background: #dadada;
   border-color: #b8b8b8;
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.18);

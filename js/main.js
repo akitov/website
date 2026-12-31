@@ -38,20 +38,32 @@ if (menu && toggle) {
     moves[0].onfinish = () => { menu.hidden = !isOpen(); };
   };
   toggle.addEventListener('click', () => setOpen(!isOpen()));
-  // iOS shows a link's pressed state only where something listens for touches.
-  menu.addEventListener('touchstart', () => {}, { passive: true });
-  // A tapped tile stays pressed and the menu open until the next page, which
-  // starts with it closed: closing it here would be cut off half way.
-  menu.addEventListener('click', (e) => {
-    if (!e.metaKey && !e.ctrlKey && !e.shiftKey) e.target.closest('a')?.classList.add('is-pressed');
+  // A tile is pressed from the first touch and stays so until the next page
+  // (:active would end on release, before the click: a flash). The menu stays
+  // open too: closing it here would be cut off half way. The tile lets go when
+  // the finger leaves it or scrolls, or when no click follows the release.
+  let pressed, noClick;
+  const press = (tile) => {
+    clearTimeout(noClick);
+    if (tile === pressed) return;
+    pressed?.classList.remove('is-pressed');
+    pressed = tile;
+    pressed?.classList.add('is-pressed');
+  };
+  menu.addEventListener('pointerdown', (e) => e.button === 0 && press(e.target.closest('a')));
+  menu.addEventListener('pointermove', (e) => {
+    if (e.buttons && !pressed?.contains(document.elementFromPoint(e.clientX, e.clientY))) press(null);
   });
+  addEventListener('pointercancel', () => press(null));
+  addEventListener('pointerup', () => { noClick = setTimeout(press, 500, null); });
+  menu.addEventListener('click', (e) => press(e.metaKey || e.ctrlKey || e.shiftKey ? null : e.target.closest('a')));
   // Back to a page the browser kept as it was: closed too.
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
     moves.forEach((m) => m.cancel());
     menu.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
-    menu.querySelector('.is-pressed')?.classList.remove('is-pressed');
+    press(null);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || menu.hidden) return;
