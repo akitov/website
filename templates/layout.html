@@ -149,6 +149,41 @@
           <a class="ak-nav-link{{active_notes}}"{{current_notes}} href="/blog/" data-nav="notes"><span>NOTES</span></a>
           <a class="ak-nav-link{{active_about}}"{{current_about}} href="/about/" data-nav="about"><span>ABOUT</span></a>
         </div>
+        <script>
+          /* A page change in the middle of a label's roll (HEADER in styles.css):
+           * the old page notes how far each label is and which link the pointer
+           * is on, and the new page finishes the move from there. */
+          (function () {
+            var links = [].slice.call(document.querySelectorAll('.ak-nav-link')), KEY = 'ak-roll';
+            function release(e) {
+              links.forEach(function (a) { if (!a.contains(e.target)) a.classList.remove('is-held'); });
+            }
+            function resume() {
+              var was = [];
+              try { was = JSON.parse(sessionStorage.getItem(KEY)) || was; sessionStorage.removeItem(KEY); } catch (e) {}
+              links.forEach(function (a, i) {
+                var at = was[i] || {}, label = a.firstElementChild;
+                a.classList.toggle('is-held', !!at.on || a.matches(':hover'));
+                if (!(at.up > 0 && at.up < 1) || !label.animate) return;
+                var line = 1.6 * parseFloat(getComputedStyle(label).fontSize);
+                label.animate([at.up, at.on ? 1 : 0].map(function (up) {
+                  return { transform: 'translateY(' + -up * line + 'px)', clipPath: 'inset(' + up * line + 'px -1em ' + -up * line + 'px)' };
+                }), { duration: 300, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+              });
+            }
+            addEventListener('pagehide', function () {
+              try {
+                sessionStorage.setItem(KEY, JSON.stringify(links.map(function (a) {
+                  var s = getComputedStyle(a.firstElementChild), move = /,\s*(-[\d.]+)\)$/.exec(s.transform);
+                  return { up: move ? -move[1] / (1.6 * parseFloat(s.fontSize)) : 0, on: a.matches(':hover') };
+                })));
+              } catch (e) {}
+            });
+            addEventListener('pageshow', function (e) { if (e.persisted) resume(); });
+            document.addEventListener('mouseover', release);
+            resume();
+          })();
+        </script>
         <a class="ak-page-title" href="/">{{page_title}}</a>
         {{avatar}}
       </nav>

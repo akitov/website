@@ -412,11 +412,15 @@ At 760px and below the inline nav is replaced by a hamburger button.
 card, so opening it grows the card and pushes the page down. `js/main.js`
 toggles the nav's `hidden` attribute and `aria-expanded` on the button, and
 slides the card's edge and the page (350ms; closing plays it back). It
-closes on a tap on a menu link, on Escape (focus returns to the button) and
-when the viewport grows past 760px. Without JavaScript the menu stays closed.
+closes on Escape (focus returns to the button) and when the viewport grows past
+760px. A tapped tile stays pressed and the menu open until the next page. Without JavaScript the menu stays closed.
 The tiles are always 170:100, and their labels scale with them (the menu is a
 size container; 18px on the 160px tile at 393px wide). The hamburger's left
 edge sits on the tiles' left edge (`--menu-pad`) at every width.
+
+On wide windows a hovered link's label rolls up. A page change in the middle of
+that is finished on the next page: the script after the links in the layout
+hands over each label's position (`ak-roll` in `sessionStorage`).
 
 ### Header title
 

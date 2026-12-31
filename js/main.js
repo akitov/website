@@ -40,8 +40,19 @@ if (menu && toggle) {
   toggle.addEventListener('click', () => setOpen(!isOpen()));
   // iOS shows a link's pressed state only where something listens for touches.
   menu.addEventListener('touchstart', () => {}, { passive: true });
-  // Close when a menu link is tapped (also covers links to the current page).
-  menu.addEventListener('click', (e) => e.target.closest('a') && setOpen(false));
+  // A tapped tile stays pressed and the menu open until the next page, which
+  // starts with it closed: closing it here would be cut off half way.
+  menu.addEventListener('click', (e) => {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey) e.target.closest('a')?.classList.add('is-pressed');
+  });
+  // Back to a page the browser kept as it was: closed too.
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    moves.forEach((m) => m.cancel());
+    menu.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    menu.querySelector('.is-pressed')?.classList.remove('is-pressed');
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || menu.hidden) return;
     const focusInMenu = menu.contains(document.activeElement) || document.activeElement === toggle;

@@ -386,29 +386,19 @@ a { color: inherit; }
 .ak-nav-link > span { display: block; }
 .ak-nav-link:nth-child(2) { --i: 1; }
 .ak-nav-link:nth-child(3) { --i: 2; }
-/* Hovered link, pressed tile (mobile menu): the label rolls up and its copy (a
- * text shadow one line below) takes its place. The label's clip moves against
- * the roll, so its own line is the window. On the tile a soft light also
- * spreads in from the lower right. */
-.ak-menu-tile { position: relative; overflow: hidden; isolation: isolate; }
+/* Hovered link: the label rolls up and its copy (a text shadow one line below)
+ * takes its place. The label's clip moves against the roll, so its own line is
+ * the window. When a page change cuts a roll off, the next page finishes it
+ * (the script after the links in layout.html); .is-held is the link under the
+ * resting pointer there, which doesn't roll again until the pointer leaves. */
 @media (prefers-reduced-motion: no-preference) {
-  .ak-menu-tile::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -100% -50%;
-    background: radial-gradient(closest-side, #e6e6e6 50%, rgba(230, 230, 230, 0));
-    opacity: 0;
-    transform: translate(45%, 55%);
-    transition: transform .5s cubic-bezier(.2, .7, .2, 1), opacity .3s;
-  }
-  .ak-nav-link > span, .ak-menu-tile > span {
+  .ak-nav-link > span {
     text-shadow: 0 1.6em;
     clip-path: inset(0 -1em);
     transition: transform .5s cubic-bezier(.2, .7, .2, 1), clip-path .5s cubic-bezier(.2, .7, .2, 1);
   }
-  .ak-menu-tile:active::before { opacity: 1; transform: none; }
-  .ak-nav-link:hover > span, .ak-menu-tile:active > span { transform: translateY(-1.6em); clip-path: inset(1.6em -1em -1.6em); }
+  .ak-nav-link.is-held > span { transition: none; }
+  .ak-nav-link:not(.is-held):hover > span { transform: translateY(-1.6em); clip-path: inset(1.6em -1em -1.6em); }
 }
 .ak-nav-link.is-active {
   font-weight: var(--w-black);
@@ -538,6 +528,14 @@ a { color: inherit; }
   border-color: #c5c5c5;
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.13), inset 0 -1px 0 rgba(255, 255, 255, 0.3);
   color: #7a7a7a;
+}
+/* Pressed: complete at once, and it stays (.is-pressed, js/main.js) until the
+ * next page is there, so nothing is cut off half way. */
+.ak-menu-tile:is(:active, .is-pressed) {
+  background: #dadada;
+  border-color: #b8b8b8;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.18);
+  color: #555;
 }
 
 /* ----------------------------- FOOTER ----------------------------- */
