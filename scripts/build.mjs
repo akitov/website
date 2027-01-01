@@ -45,6 +45,41 @@ const ABOUT_DESCRIPTION = `${SITE_NAME} is a 0→1 product leader and founder fr
 // Copied into _site/ as they are.
 const STATIC = ['styles.css', 'js', 'assets', 'favicon.ico'];
 
+// Asset fingerprints (cache-busting). styles.css and the JS modules have fixed
+// addresses that Cloudflare and browsers keep for 600 s, so right after a
+// publish a page could run with the previous styles.css (the title then stopped
+// 40px too low until it expired). Give each a ?v=<hash of its content>: changed
+// content gets a new address and a fresh fetch, unchanged content keeps its
+// address and stays cached. A static host ignores the query and serves the file
+// by name, so the files on disk, the publish step and the text/agent files are
+// unaffected. A JS file that imports or loads another JS carries that file's
+// version in the address too, so a page and its whole module graph always move
+// together. Built in dependency order, so a change in a leaf ripples up.
+const assetVer = {};  // '/styles.css' -> '1a2b3c4d5e', …
+const assetOut = {};  // 'js/masonry.js' -> rewritten text to write into _site/
+(() => {
+  const h = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 10);
+  const src = (rel) => readFileSync(path.join(ROOT, rel));
+  const ver = '/js/vendor/masonry.pkgd.min.js';
+  assetVer[ver] = h(src('js/vendor/masonry.pkgd.min.js'));
+  // masonry.js loads the vendor library by URL at runtime; home.js and work.js
+  // import masonry.js. Carry each imported file's version in the address.
+  const masonry = src('js/masonry.js').toString().replace(ver, `${ver}?v=${assetVer[ver]}`);
+  assetVer['/js/masonry.js'] = h(masonry);
+  assetOut['js/masonry.js'] = masonry;
+  for (const n of ['home', 'work']) {
+    const js = src(`js/${n}.js`).toString().replace('./masonry.js', `./masonry.js?v=${assetVer['/js/masonry.js']}`);
+    assetVer[`/js/${n}.js`] = h(js);
+    assetOut[`js/${n}.js`] = js;
+  }
+  for (const rel of ['js/main.js', 'js/next.js', 'js/video.js', 'styles.css']) assetVer['/' + rel] = h(src(rel));
+})();
+
+// Add the version query to every fingerprinted css/js address in a built page.
+function fingerprint(html) {
+  return html.replace(/\b(href|src)="(\/[^"?#]+\.(?:css|js))"/g, (m, attr, url) => (assetVer[url] ? `${attr}="${url}?v=${assetVer[url]}"` : m));
+}
+
 const TYPE_LABELS = { quote: 'A Quote', lesson: 'A Lesson', event: 'An Event' };
 
 // ================================================================ helpers
@@ -1369,6 +1404,9 @@ export async function build() {
       filter: (src) => !path.basename(src).startsWith('.'),
     }).catch((err) => { if (err.code !== 'ENOENT') throw err; });
   }
+  // Overwrite the JS that imports or loads another JS with the rewritten copy
+  // that carries the imported file's ?v= (assetVer/assetOut above).
+  for (const [rel, text] of Object.entries(assetOut)) await fs.writeFile(path.join(OUT, rel), text);
   // Each post's / project's own files (images, style.css, scene.html, …) go
   // next to its page. The .md source and anything starting with _ stay out.
   for (const [p, url] of [...posts.map((p) => [p, postUrl(p)]), ...projects.map((p) => [p, projectUrl(p)])]) {
@@ -1380,14 +1418,14 @@ export async function build() {
   for (const [url, { html }] of pages) {
     const file = path.join(OUT, url, 'index.html');
     await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.writeFile(file, html);
+    await fs.writeFile(file, fingerprint(html));
   }
-  await fs.writeFile(path.join(OUT, '404.html'), page({
+  await fs.writeFile(path.join(OUT, '404.html'), fingerprint(page({
     url: '/404.html',
     title: 'Page not found',
     main: await readFragment('404.html'),
     noindex: true,
-  }));
+  })));
   await fs.writeFile(path.join(OUT, 'feed.xml'), feedXml(posts));
   await fs.writeFile(path.join(OUT, 'sitemap.xml'), sitemapXml(published.filter((u) => !categoryUrls.includes(u))));
   await fs.writeFile(path.join(OUT, 'robots.txt'), robotsTxt());
