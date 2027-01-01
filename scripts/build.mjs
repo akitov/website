@@ -178,27 +178,49 @@ function jpegSize(buf) {
   return undefined;
 }
 
+function sizeFromBuffer(buf) {
+  if (buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47) {
+    return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }; // PNG IHDR
+  }
+  if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) return jpegSize(buf) || null;
+  return null;
+}
+
 async function readImageSize(file) {
   let fh;
   try {
     fh = await fs.open(file, 'r');
     const head = Buffer.alloc(65536);
     const { bytesRead } = await fh.read(head, 0, head.length, 0);
-    let buf = head.subarray(0, bytesRead);
-    if (buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47) {
-      return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }; // PNG IHDR
-    }
-    if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
-      let d = jpegSize(buf);
-      if (d === undefined) { d = jpegSize(await fs.readFile(file)); } // SOF past the 64 KB header
-      return d || null;
-    }
-    return null;
+    const buf = head.subarray(0, bytesRead);
+    const d = sizeFromBuffer(buf);
+    if (d === null && buf[0] === 0xff && buf[1] === 0xd8) return jpegSize(await fs.readFile(file)) || null; // SOF past the 64 KB header
+    return d;
   } catch {
     return null;
   } finally {
     await fh?.close();
   }
+}
+
+// The same, read synchronously for the Markdown image renderer (one-shot build).
+function sizeSync(file) {
+  try { return sizeFromBuffer(readFileSync(file)); } catch { return null; }
+}
+
+// The folder and URL of the item whose body Markdown is being rendered now, so
+// the image renderer can size a relative image from the file and reserve its
+// box. Set around each body render, restored after (previews nest). noSize
+// collects images that got no size (external, or an unreadable/other format).
+let imgCtx = null;
+const noSize = new Set();
+function sizeMarkdownImage(href) {
+  if (!isRelative(href)) { noSize.add(href); return null; }
+  if (!imgCtx) return null;
+  const name = href.replace(/^\.\//, '');
+  const d = sizeSync(path.join(imgCtx.folder, name));
+  if (!d) noSize.add(imgCtx.url + name);
+  return d;
 }
 
 /* The smaller AVIF copies of a JPEG, written next to it by
@@ -252,13 +274,16 @@ async function readContent(dir, urlBase) {
     // `images: [hero.jpg]` means the file in this folder.
     const raw = Array.isArray(fm.images) ? fm.images : fm.images || fm.image ? [fm.images || fm.image] : [];
     const images = raw.map((src) => (isRelative(src) ? url + src.replace(/^\.\//, '') : src));
-    // Record the pixel size of the card/sidebar image (images[0]) and the
-    // project cover so their <img> reserves height before it loads.
-    for (const rel of [raw[0], fm.cover]) {
-      if (!rel || !isRelative(rel)) continue;
+    // Record the pixel size of every listed image (card/sidebar and gallery),
+    // the project cover and the sidebar logo, so each <img> reserves its box
+    // before it loads. Relative files with no readable size are reported.
+    for (const rel of [...raw, fm.cover, fm.logo]) {
+      if (!rel) continue;
+      if (!isRelative(rel)) { noSize.add(rel); continue; }
       const name = rel.replace(/^\.\//, '');
       const dims = await readImageSize(path.join(folder, name));
       if (dims) imgDims.set(url + name, dims);
+      else noSize.add(url + name);
     }
     // The home page's covers.
     const first = dir === 'projects' && raw[0] && isRelative(raw[0]) && raw[0].replace(/^\.\//, '');
@@ -331,9 +356,12 @@ function picture(src, sizes, imgTag) {
 marked.use({
   renderer: {
     image(href, title, text) {
-      if (!title) return false;
-      const tag = marked.Renderer.prototype.image.call(this, href, null, text);
-      return `<figure class="ak-figure">${tag}<figcaption>${title}</figcaption></figure>`;
+      let tag = marked.Renderer.prototype.image.call(this, href, null, text);
+      // Reserve the box: write the file's real width/height, so the page does
+      // not grow as each body image loads. CSS keeps the displayed size.
+      const d = sizeMarkdownImage(href);
+      if (d && !/\swidth=/.test(tag)) tag = tag.replace('<img ', `<img width="${d.w}" height="${d.h}" `);
+      return title ? `<figure class="ak-figure">${tag}<figcaption>${title}</figcaption></figure>` : tag;
     },
   },
 });
@@ -696,7 +724,10 @@ function rootPreviewAssets(html, base) {
  * sidebar, the start of the body), built from the same source so it matches
  * exactly. No gallery, no "Read more …", no tags. */
 function postPreview(p) {
+  const save = imgCtx;
+  imgCtx = { folder: p.folder, url: postUrl(p) };
   const lead = bodyLeadIn(opticalEdges(markdown(p.body), 'first-child'));
+  imgCtx = save;
   const bodyHtml = lead ? `
           <article class="ak-post-body">
             ${rootPreviewAssets(postParts(lead), postUrl(p))}
@@ -725,6 +756,7 @@ function nextBlock(url, title, kind, previewHtml) {
 }
 
 function postPage(p, prev, next, categories, scrollNext) {
+  imgCtx = { folder: p.folder, url: postUrl(p) };
   const type = p.fm.type;
   const isQuote = type === 'quote';
   const title = postTitle(p);
@@ -931,7 +963,7 @@ function projectSide(p) {
     p.date && `<dt>Date:</dt><dd>${dateHtml(p.date)}</dd>`,
   ].filter(Boolean).join('');
   return `<aside class="ak-project-side">
-          ${fm.logo ? `<img class="ak-project-logo" src="${esc(own(fm.logo))}" alt="${esc(title)}" />` : `<h3>${esc(title.toLowerCase())}</h3>`}
+          ${fm.logo ? `<img class="ak-project-logo" src="${esc(own(fm.logo))}" alt="${esc(title)}"${dimsAttr(own(fm.logo))} />` : `<h3>${esc(title.toLowerCase())}</h3>`}
           <dl class="ak-project-details">${dl}</dl>
           ${fm.link ? `<a class="ak-project-link" href="${esc(fm.link)}" target="_blank" rel="noopener">View Project</a>` : ''}
         </aside>`;
@@ -961,6 +993,7 @@ function projectPreview(p) {
 }
 
 function projectPage(p, prev, next, scrollNext) {
+  imgCtx = { folder: p.folder, url: projectUrl(p) };
   const fm = p.fm;
   const title = p.title || p.slug;
   const own = (src) => (isRelative(src) ? projectUrl(p) + src.replace(/^\.\//, '') : src);
@@ -1431,6 +1464,7 @@ export async function build() {
   await fs.writeFile(path.join(OUT, 'robots.txt'), robotsTxt());
   for (const [name, text] of Object.entries(textFiles)) await fs.writeFile(path.join(OUT, name), text);
 
+  if (noSize.size) warn(`no intrinsic size written for these images (external, or not a PNG/JPEG the build can read): ${[...noSize].sort().join(', ')}`);
   return { posts: posts.length, categories: categories.length, projects: projects.length };
 }
 

@@ -1228,7 +1228,7 @@ a { color: inherit; }
  * starts its own part (build.mjs, postParts): a part that ends in a
  * heading holds only that heading. */
 .ak-post-part:has(> :last-child:is(h2, h3, h4, h5, h6)) + .ak-post-part > :first-child { margin-top: 0; }
-.ak-post-body img { margin: var(--post-em) 0; } /* CSS 1em */
+.ak-post-body img { height: auto; margin: var(--post-em) 0; } /* height: auto so the width/height the build now writes only reserve the box; CSS 1em */
 /* ![alt](x.png "Caption"): the original's figure.thumbnail frame. */
 .ak-figure {
   margin: var(--post-em) 0;
@@ -1239,7 +1239,7 @@ a { color: inherit; }
   box-shadow: 0 1px 3px rgba(0, 0, 0, .055);
   text-align: center;
 }
-.ak-figure img { margin: 0 auto; }
+.ak-figure img { height: auto; margin: 0 auto; }
 .ak-figure figcaption {
   padding: 9px;
   font-family: var(--sans);
