@@ -642,6 +642,21 @@ function bodyLeadIn(html) {
   return html.slice(0, cut).trim();
 }
 
+/* The preview sits on the previous item's page, so relative asset URLs from a
+ * post's Markdown body (e.g. "photo.jpg") would resolve against that page and
+ * 404. Root them at the previewed post's own folder. The hero and sidebar
+ * images already carry absolute URLs, so they pass through unchanged. */
+function rootPreviewAssets(html, base) {
+  const abs = (u) => (isRelative(u) ? base + u.replace(/^\.\//, '') : u);
+  return html
+    .replace(/\b(src|poster)="([^"]*)"/gi, (_, a, u) => `${a}="${abs(u)}"`)
+    .replace(/\bsrcset="([^"]*)"/gi, (_, list) => `srcset="${list.split(',').map((s) => {
+      const parts = s.trim().split(/\s+/);
+      if (parts[0]) parts[0] = abs(parts[0]);
+      return parts.join(' ');
+    }).join(', ')}"`);
+}
+
 /* The scroll-to-next preview of a post: the top of its real page (hero,
  * sidebar, the start of the body), built from the same source so it matches
  * exactly. No gallery, no "Read more …", no tags. */
@@ -649,7 +664,7 @@ function postPreview(p) {
   const lead = bodyLeadIn(opticalEdges(markdown(p.body), 'first-child'));
   const bodyHtml = lead ? `
           <article class="ak-post-body">
-            ${postParts(lead)}
+            ${rootPreviewAssets(postParts(lead), postUrl(p))}
           </article>` : '';
   return `${postHero(p)}
       <div class="ak-post-body-wrap">
