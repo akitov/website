@@ -28,29 +28,22 @@ const DOWN_KEYS = ['PageDown', 'End', 'ArrowDown', ' ', 'Spacebar'];
 const isDown = (e) => (e.type === 'wheel' && e.deltaY > 0) || (e.type === 'keydown' && DOWN_KEYS.indexOf(e.key) > -1);
 
 if (box && tpl && curHero && box.dataset.nextHref) {
-  // Remember where the reader leaves from, so a rebuilt load (reload or
-  // Back/Forward) can put them back there even if the browser restored the
-  // scroll while the page was still short (SCROLL RESTORE in init).
-  addEventListener('pagehide', () => {
-    try { sessionStorage.setItem('ak-scroll:' + location.pathname, String(Math.round(window.scrollY))); } catch (e) { /* no storage */ }
-  });
   const nav = performance.getEntriesByType('navigation')[0];
-  const rebuilt = !!nav && (nav.type === 'back_forward' || nav.type === 'reload');
-  if (rebuilt) {
-    // Reloaded or returned to by Back/Forward: build now so the document is its
-    // full height before we restore the scroll position — but do not arm (the
+  if (nav && nav.type === 'back_forward') {
+    // Reloaded by Back/Forward: build now so the document is its full height
+    // before the browser restores the scroll position — but do not arm (the
     // restore is not a gesture).
-    init(false, true);
+    init(false);
   } else {
     const EV = ['scroll', 'wheel', 'touchstart', 'keydown', 'pointerdown'];
     // The first interaction builds the preview; it arms the pull only if it is
     // itself a downward gesture (a resting finger or an upward scroll does not).
-    const start = (e) => { EV.forEach((t) => removeEventListener(t, start)); init(isDown(e), false); };
+    const start = (e) => { EV.forEach((t) => removeEventListener(t, start)); init(isDown(e)); };
     EV.forEach((t) => addEventListener(t, start, { passive: true }));
   }
 }
 
-function init(armNow, rebuilt) {
+function init(armNow) {
   box.appendChild(tpl.content.cloneNode(true));
   if (window.akReveal) akReveal(box);
 
@@ -317,54 +310,9 @@ function init(armNow, rebuilt) {
   // Undo the hand-over only when the page is shown again (never on pagehide,
   // which would drop the still-visible preview while the old page is on screen);
   // then put the scroll back in front of the trigger if it landed in the blank
-  // room. The back/forward cache keeps the live scroll, so the reader is already
-  // where they left; here we only clean up the hand-over and the blank room.
+  // room (cache; reload is handled on load below).
   addEventListener('pageshow', (e) => { if (e.persisted) { reset(); measure(); clampIfPast(); } });
-
-  // SCROLL RESTORE. On a rebuilt load (reload or Back/Forward) the browser
-  // restores the scroll around the load event, but often while the page is still
-  // short — styles.css or the images are not in yet — so a deep position is
-  // clamped and the reader is left too high. Take the restore over: put them
-  // back where they left (saved on pagehide) once the page can reach it, then
-  // keep them out of the blank room. Leave instantly if they start scrolling, if
-  // there is a #target, or if there is nothing saved (then the page opens at the
-  // top as a fresh visit does). The back/forward cache path above is untouched.
-  if (rebuilt) {
-    let target = NaN;
-    try { target = Number(sessionStorage.getItem('ak-scroll:' + location.pathname)); } catch (e) { /* no storage */ }
-    if (location.hash || !(target > 0)) {
-      // A #target or nothing saved: leave the browser's own behaviour (it scrolls
-      // to the anchor, or opens at the top), only keeping out of the blank room.
-      addEventListener('load', () => { clampIfPast(); setTimeout(clampIfPast, 80); });
-    } else {
-      history.scrollRestoration = 'manual'; // we restore, so the browser's early clamped restore can't fight us or drift
-      let moved = false;
-      let loaded = document.readyState === 'complete';
-      let stable = 0;
-      let n = 0;
-      // Stop for good the moment the reader takes over: a wheel, a scrolling
-      // touch, a key, or a pointer down (a scrollbar drag).
-      const MOVE = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
-      const end = () => MOVE.forEach((t) => removeEventListener(t, onMove));
-      const onMove = () => { moved = true; end(); };
-      MOVE.forEach((t) => addEventListener(t, onMove, { passive: true }));
-      addEventListener('load', () => { loaded = true; });
-      // One loop: each frame put the reader back where they left, but never past
-      // the title's place (the blank-room guard), re-measuring as styles.css and
-      // the images arrive and reflow the page. It ends only once the load event
-      // has run AND the spot has then held for a few frames — so a late image
-      // can't reflow and re-clamp it, and a page still too short to reach the
-      // spot keeps correcting until it grows — or when the reader moves, the
-      // glide takes over, or a stalled load trips the cap. No overlapping timers.
-      (function spin() {
-        if (moved || fired) return end();
-        measure();
-        const max = document.documentElement.scrollHeight - vh();
-        const want = Math.max(0, Math.min(target, titleDocY - realTitle, max));
-        if (Math.round(window.scrollY) !== Math.round(want)) { window.scrollTo({ top: want, behavior: 'instant' }); lastSeen = window.scrollY; stable = 0; } else stable++;
-        if ((loaded && stable >= 5) || n++ > 600) return end();
-        requestAnimationFrame(spin);
-      })();
-    }
-  }
+  // A reload (back_forward) restores the scroll around the load event; clamp
+  // then, and again a little later in case the restore is slightly delayed.
+  addEventListener('load', () => { clampIfPast(); setTimeout(clampIfPast, 80); });
 }
