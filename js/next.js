@@ -19,7 +19,7 @@
 // The pull zone: once the reader has scrolled down to within this fraction of a
 // screen of the title's place, the preview is pulled the rest of the way in,
 // whether they are still scrolling or have stopped there. One constant to tune.
-const PULL = 0.30;
+const PULL = 0.15;
 
 const box = document.querySelector('.ak-next');
 const tpl = document.querySelector('.ak-next-tpl');
