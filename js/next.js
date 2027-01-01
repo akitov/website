@@ -2,9 +2,11 @@
  * it goes on into the next item (the last leads back to the first, so there is
  * never a dead end). Four steps:
  *   1. the preview sits a fixed distance below the page, with room below it;
- *   2. at one trigger point the page takes the preview out of native scrolling
- *      and eases its title to the place the title has on the real page, with a
- *      curve that starts at the reader's scroll speed;
+ *   2. once the reader has scrolled down into the pull zone (within PULL of a
+ *      screen of the place), the page takes the preview out of native scrolling
+ *      and pulls its title the rest of the way to the place the title has on the
+ *      real page, on one curve that starts at the reader's scroll speed and
+ *      brakes to a soft stop — whether they are still scrolling or have stopped;
  *   3. when it has arrived, it opens the next page, which draws in that place;
  *   4. the rest of the next page then appears (layout.html's head, styles.css).
  *
@@ -14,11 +16,16 @@
  * search engines and screen readers never see it; keyboard and no-JavaScript
  * visitors use the hidden "Next: …" link. Reduced motion goes without the glide. */
 
-const MIN_GLIDE = 0.15; // the title is this far below its place at the trigger (fraction of the viewport), so there is always a visible move
+// The pull zone: once the reader has scrolled down to within this fraction of a
+// screen of the title's place, the preview is pulled the rest of the way in,
+// whether they are still scrolling or have stopped there. One constant to tune.
+const PULL = 0.30;
 
 const box = document.querySelector('.ak-next');
 const tpl = document.querySelector('.ak-next-tpl');
 const curHero = document.querySelector('main .ak-hero');
+const DOWN_KEYS = ['PageDown', 'End', 'ArrowDown', ' ', 'Spacebar'];
+const isDown = (e) => (e.type === 'wheel' && e.deltaY > 0) || (e.type === 'keydown' && DOWN_KEYS.indexOf(e.key) > -1);
 
 if (box && tpl && curHero && box.dataset.nextHref) {
   const nav = performance.getEntriesByType('navigation')[0];
@@ -29,9 +36,9 @@ if (box && tpl && curHero && box.dataset.nextHref) {
     init(false);
   } else {
     const EV = ['scroll', 'wheel', 'touchstart', 'keydown', 'pointerdown'];
-    // The first interaction builds the preview and, being the reader's own
-    // gesture on this page, arms the hand-over.
-    const start = () => { EV.forEach((t) => removeEventListener(t, start)); init(true); };
+    // The first interaction builds the preview; it arms the pull only if it is
+    // itself a downward gesture (a resting finger or an upward scroll does not).
+    const start = (e) => { EV.forEach((t) => removeEventListener(t, start)); init(isDown(e)); };
     EV.forEach((t) => addEventListener(t, start, { passive: true }));
   }
 }
@@ -123,15 +130,17 @@ function init(armNow) {
     lastT = now;
   }
 
-  // The hand-over needs a downward gesture that began on this page: a fresh key,
-  // wheel, touch or pointer arms it. The scrolling that arrived here (momentum,
-  // a Back restore) is not a gesture, so it never arms.
+  // The pull needs a downward gesture that began on this page: a fresh down key,
+  // a downward wheel, or a finger dragged upward (scrolling the page down). A
+  // resting finger, an upward scroll, momentum that arrived here, or a Back
+  // restore is not a downward gesture, so none of them arm.
   let armed = !!armNow;
   let fired = false;
-  addEventListener('keydown', (e) => { if (['PageDown', 'End', 'ArrowDown', ' ', 'Spacebar'].indexOf(e.key) > -1) armed = true; });
+  addEventListener('keydown', (e) => { if (isDown(e)) armed = true; });
   addEventListener('wheel', (e) => { if (e.deltaY > 0) armed = true; }, { passive: true });
-  addEventListener('touchstart', () => { armed = true; }, { passive: true });
-  addEventListener('pointerdown', () => { armed = true; }, { passive: true });
+  let touchY = null;
+  addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', (e) => { if (touchY != null && touchY - e.touches[0].clientY > 4) armed = true; }, { passive: true });
 
   function go(s0) {
     const href = box.dataset.nextHref;
@@ -143,11 +152,12 @@ function init(armNow) {
   }
 
   // Step 2/3: freeze the page at the take-over point (momentum stops; this is
-  // what Back restores) and move the end of the old page and the preview up
+  // what Back restores) and pull the end of the old page and the preview up
   // together as one unit, the old page fading out as it goes, so it is gone
   // before the next page's header shows; then, once the title is in its real
-  // place, open the next page. The speed sets the braking time, so a fast swipe
-  // eases in; the title never passes its place.
+  // place, open the next page. One cubic-Hermite pull starts at the reader's
+  // scroll speed and brakes to a soft stop on the place; the title never
+  // passes it and never moves backwards.
   let raf = 0;
   let phMain = null;
   let phBox = null;
@@ -162,7 +172,7 @@ function init(armNow) {
     Object.assign(el.style, { position: 'fixed', top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', margin: '0' });
     return ph;
   }
-  function takeOver() {
+  function takeOver(rest) {
     fired = true;
     // The scroll-driven fade has already taken the old page part-way down; carry
     // on from exactly that opacity to 0, so there is no jump or restart.
@@ -174,7 +184,7 @@ function init(armNow) {
     // fixed element no longer tracks the scroll).
     const realNow = curHero.getBoundingClientRect().top + window.scrollY;
     const s0 = window.scrollY;
-    const v0 = Math.max(0, vY);                        // the downward scroll speed (px/s)
+    const v0 = rest ? 0 : Math.max(0, vY);             // start speed: 0 once the reader is at rest, else the scroll speed
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // The preview reveals itself as it scrolls in (PAGE FADE-IN), so a fast swipe
     // can reach the trigger while its title is still settling. Finish that reveal
@@ -204,29 +214,44 @@ function init(armNow) {
       by = 0;
     }
     main.style.willChange = box.style.willChange = 'transform';
-    // Cubic ease-out, whose start speed is 3*by/T; set T from the scroll speed
-    // so the start matches it. The 130ms floor lets a fast swipe keep most of
-    // its speed; slow scrolling lands over the long Fluid-Glass-like time.
-    const T = reduce ? 1 : Math.min(800, Math.max(130, v0 > 0 ? by * 3 / v0 * 1000 : 800));
+    // One cubic-Hermite pull: the unit rises by `by`, the curve starting at the
+    // reader's scroll speed v0 and braking to zero exactly on the place. From
+    // rest (v0=0) it is a smoothstep — it starts from zero and gathers pace. The
+    // time is the shorter of: a distance-based rest time (~1s for a full zone,
+    // scaling down for a shorter rise, so the feel is constant) and the time
+    // that lets the curve start at v0 without overshooting (3*by/v0). `a` is the
+    // start tangent, capped at 3*by so the curve never overshoots or reverses
+    // for any v0 (only a very fast swipe over a tiny rise is clamped).
+    const full = PULL * vh();                                  // the longest possible rise (a full zone)
+    const Trest = full > 0 ? 1000 * (by / full) : 0;           // ~1000ms at a full zone, scales with the rise
+    const Tspeed = v0 > 0 ? 3 * by / v0 * 1000 : Infinity;     // short enough to begin at v0 with no overshoot
+    const T = reduce ? 1 : Math.max(130, Math.min(Trest, Tspeed));
+    const a = Math.min(v0 * T / 1000, 3 * by);                 // Hermite start tangent, no-overshoot cap
     const startT = performance.now();
     const frame = (now) => {
-      // Clamp to [0, 1]: the first frame's timestamp can be a touch before
-      // startT, and a negative p would flip the curve and jerk the title down.
-      const p = Math.max(0, Math.min(1, (now - startT) / T));
-      const up = `translateY(${-by * (1 - Math.pow(1 - p, 3))}px)`; // pure move up, the two together
-      box.style.transform = main.style.transform = up;
-      main.style.opacity = String(o0 * (1 - p)); // continue the scroll fade from o0 to 0, no restart
-      if (p >= 1) return go(s0);
+      // Clamp to [0, 1]: the first frame's timestamp can be a touch before startT.
+      const s = Math.max(0, Math.min(1, (now - startT) / T));
+      const d = (s * s * s - 2 * s * s + s) * a + (3 * s * s - 2 * s * s * s) * by; // Hermite: start speed a/T, end 0
+      box.style.transform = main.style.transform = `translateY(${-d}px)`;
+      main.style.opacity = String(o0 * (1 - s)); // continue the scroll fade from o0 to 0, no restart
+      if (s >= 1) return go(s0);
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
   }
 
+  // In the pull zone: within PULL of a screen before the title reaches its place.
+  function inZone() { return window.scrollY >= titleDocY - realTitle - PULL * vh(); }
+
   let lastSeen = window.scrollY;
+  let lastDir = 0; // sign of the last scroll movement: +down, -up
   function onScroll() {
     sample();
     fade();
-    if (!fired && armed && window.scrollY > lastSeen && window.scrollY >= titleDocY - realTitle - MIN_GLIDE * vh()) takeOver();
+    const dir = window.scrollY - lastSeen;
+    if (dir !== 0) lastDir = dir;
+    // Pull in only on a downward movement into the zone, never while scrolling up.
+    if (!fired && armed && dir > 0 && inZone()) takeOver(false);
     lastSeen = window.scrollY;
   }
 
@@ -240,6 +265,7 @@ function init(armNow) {
     if (phMain) { phMain.remove(); phMain = null; }
     if (phBox) { phBox.remove(); phBox = null; }
     lastSeen = lastY = window.scrollY;
+    lastDir = 0;
     lastT = performance.now();
     vY = 0;
   }
@@ -251,15 +277,22 @@ function init(armNow) {
     requestAnimationFrame(() => { pending = false; measure(); });
   }
 
-  // Never leave the reader in the blank room below the preview: if a scroll
-  // settles, or the page is shown again, past the trigger without a hand-over,
-  // put it just before the trigger (instantly, downward is away from it so this
-  // never fires it). This also catches scroll that slips past the freeze after
-  // go() has already set the leaving position.
+  // Never leave the reader in the blank room past the title's place: if a scroll
+  // settles, or the page is shown again, beyond the place without a hand-over
+  // (e.g. a fast overshoot, or a Back that restored past it), put it back on the
+  // place. Within the zone it leaves the reader where they are (Back stays put).
   function clampIfPast() {
     if (fired) return;
-    const sTrigger = titleDocY - realTitle - MIN_GLIDE * vh();
-    if (window.scrollY > sTrigger) { window.scrollTo({ top: sTrigger, behavior: 'instant' }); lastSeen = window.scrollY; }
+    const place = titleDocY - realTitle;
+    if (window.scrollY > place) { window.scrollTo({ top: place, behavior: 'instant' }); lastSeen = window.scrollY; }
+  }
+
+  // Stopped moving: if the reader came to rest in the zone after scrolling down,
+  // pull them in (the rocket's gentle landing); otherwise keep them out of the
+  // blank room. A stop after scrolling up, or after Back (not armed), stays put.
+  function onScrollEnd() {
+    if (!fired && armed && lastDir > 0 && inZone()) takeOver(true); // stopped in the zone: start from rest
+    else clampIfPast();
   }
 
   measure();
@@ -270,7 +303,7 @@ function init(armNow) {
   // hand-over goes without a glide anyway.)
   requestAnimationFrame(() => { document.documentElement.style.scrollBehavior = 'smooth'; });
   addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('scrollend', clampIfPast);
+  addEventListener('scrollend', onScrollEnd);
   addEventListener('resize', remeasure, { passive: true });
   if (window.visualViewport) visualViewport.addEventListener('resize', remeasure, { passive: true });
   box.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', remeasure, { once: true }); });
