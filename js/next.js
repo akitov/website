@@ -339,35 +339,32 @@ function init(armNow, rebuilt) {
     } else {
       history.scrollRestoration = 'manual'; // we restore, so the browser's early clamped restore can't fight us or drift
       let moved = false;
+      let loaded = document.readyState === 'complete';
       let stable = 0;
-      const MOVE = ['wheel', 'touchmove', 'keydown'];
-      const stop = () => { moved = true; MOVE.forEach((t) => removeEventListener(t, onMove)); };
-      const onMove = () => stop();
+      let n = 0;
+      // Stop for good the moment the reader takes over: a wheel, a scrolling
+      // touch, a key, or a pointer down (a scrollbar drag).
+      const MOVE = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
+      const end = () => MOVE.forEach((t) => removeEventListener(t, onMove));
+      const onMove = () => { moved = true; end(); };
       MOVE.forEach((t) => addEventListener(t, onMove, { passive: true }));
-      // Keep putting the reader back where they left, but never past the title's
-      // place (the same blank-room guard as clampIfPast), until the layout
-      // settles there: styles.css and images arrive over several frames and each
-      // reflow can shrink the page and re-clamp the scroll, so one set is not
-      // enough, and the place is only known once measured. Re-measure each frame
-      // so the spot stays right; stop once it has held for a few frames, if the
-      // reader starts scrolling, or when the glide takes over.
-      const apply = () => {
-        if (moved || fired) return;
+      addEventListener('load', () => { loaded = true; });
+      // One loop: each frame put the reader back where they left, but never past
+      // the title's place (the blank-room guard), re-measuring as styles.css and
+      // the images arrive and reflow the page. It ends only once the load event
+      // has run AND the spot has then held for a few frames — so a late image
+      // can't reflow and re-clamp it, and a page still too short to reach the
+      // spot keeps correcting until it grows — or when the reader moves, the
+      // glide takes over, or a stalled load trips the cap. No overlapping timers.
+      (function spin() {
+        if (moved || fired) return end();
         measure();
         const max = document.documentElement.scrollHeight - vh();
         const want = Math.max(0, Math.min(target, titleDocY - realTitle, max));
-        if (Math.round(window.scrollY) !== Math.round(want)) {
-          window.scrollTo({ top: want, behavior: 'instant' });
-          lastSeen = window.scrollY;
-          stable = 0;
-        } else {
-          stable++;
-        }
-      };
-      apply();
-      addEventListener('load', () => { apply(); setTimeout(apply, 80); setTimeout(apply, 300); setTimeout(apply, 800); });
-      let n = 0;
-      (function spin() { if (moved || fired || stable >= 10 || n++ > 300) { MOVE.forEach((t) => removeEventListener(t, onMove)); return; } apply(); requestAnimationFrame(spin); })();
+        if (Math.round(window.scrollY) !== Math.round(want)) { window.scrollTo({ top: want, behavior: 'instant' }); lastSeen = window.scrollY; stable = 0; } else stable++;
+        if ((loaded && stable >= 5) || n++ > 600) return end();
+        requestAnimationFrame(spin);
+      })();
     }
   }
 }
