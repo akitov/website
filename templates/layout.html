@@ -65,7 +65,17 @@
          * akReveal() runs right after the footer (end of this file), so the
          * page appears without waiting for any other script. */
         if (!('IntersectionObserver' in window)) return;
-        html.classList.add('ak-reveal', 'ak-enter');
+        html.classList.add('ak-reveal');
+        /* Arrived by scrolling off the end of the previous page into this one:
+         * the move was finished there, so this page draws in place. The blocks
+         * the preview showed (js/next.js counted them) stay put; the header and
+         * previous/next row fade in and the rest of the page is revealed just
+         * after (SCROLL TO NEXT in styles.css). */
+        var cont = null;
+        try { cont = JSON.parse(sessionStorage.getItem('ak-next')); sessionStorage.removeItem('ak-next'); } catch (e) {}
+        cont = cont && cont.path === location.pathname ? cont : null;
+        html.classList.add(cont ? 'ak-continue' : 'ak-enter');
+        addEventListener('pagehide', function () { html.classList.remove('ak-continue'); });
         /* .ak-enter lasts as long as the page's arrival (PAGE ARRIVAL). */
         document.addEventListener('animationend', function (e) {
           if (e.animationName === 'ak-clear') html.classList.remove('ak-enter');
@@ -93,17 +103,32 @@
           });
           first = false;
         }, { threshold: steps, rootMargin: '1000000px 0px 0px 0px' });
-        window.akReveal = function (root) {
-          /* Tiles that Masonry is about to move (wide windows only) wait until
-           * js/masonry.js passes their grid in, or for 3s at most. The query
-           * must match styles.css. */
+        /* Observe every paused group so it reveals when it scrolls in. Tiles
+         * that Masonry is about to move (wide windows only) wait until
+         * js/masonry.js passes their grid in, or for 3s at most. The query must
+         * match styles.css. */
+        function observe(root) {
           var grid = root ? null : document.querySelector('[data-work-grid], [data-post-grid]');
           if (grid && matchMedia('(max-width: 760px)').matches) grid = null;
-          if (grid) setTimeout(window.akReveal, 3000, grid);
+          if (grid) setTimeout(function () { observe(grid); }, 3000);
           (root || document.body).querySelectorAll('*').forEach(function (el) {
             if (grid && grid.contains(el)) return;
             if (getComputedStyle(el).animationPlayState.indexOf('paused') > -1) io.observe(el);
           });
+        }
+        window.akReveal = function (root) {
+          /* On a continuation the blocks the preview showed (cont.blocks) are
+           * already in place and must not replay (marked .ak-carried); every
+           * other block stays hidden a moment and then reveals, just after the
+           * header and previous/next row have faded in. */
+          if (cont) {
+            var lead = document.querySelector('main .ak-post-body > .ak-post-part:first-child');
+            if (lead) [].slice.call(lead.children, 0, cont.blocks || 0).forEach(function (el) { el.classList.add('ak-carried'); });
+            cont = null;
+            setTimeout(function () { observe(root); }, 450);
+            return;
+          }
+          observe(root);
         };
       })();
     </script>

@@ -582,22 +582,25 @@ function hero(titleHtml, subHtml, { quote = false } = {}) {
       </div>`;
 }
 
-function postPage(p, prev, next, categories) {
-  const type = p.fm.type;
-  const isQuote = type === 'quote';
+/* The hero of a post: the title and the line under it. Quote posts put the
+ * quote in the title and the author in the line. Shared by the post page and
+ * by the scroll-to-next preview, so both are identical. */
+function postHero(p) {
   const title = postTitle(p);
-  const head = isQuote
+  return p.fm.type === 'quote'
     ? hero(
       `<span class="ak-qm ak-qm-open">“</span>${quoteHtml(p.fm.quote)}<span class="ak-qm ak-qm-close">”</span>`,
       p.fm.author ? `<span class="ak-feather">${icon('feather-fill')}</span> ${esc(authorLabel(p))}` : '',
       { quote: true })
     : hero(esc(title), p.subtitle ? esc(p.subtitle) : '');
-  const body = isQuote
-    ? (p.body.trim() ? postParts(opticalEdges(markdown(p.body), 'first-child')) : '')
-    : postParts(opticalEdges(markdown(p.body), 'first-child')) +
-      (p.images.length > 1 ? `<div class="ak-post-gallery">${p.images.slice(1).map((s) => img(s, title)).join('')}</div>` : '');
+}
 
-  // Sidebar: the items each post type shows, in the original's order.
+/* A post's sidebar (the bordered box: image and metadata, in the original's
+ * order for each post type). Shared by the post page and the preview. */
+function postSide(p) {
+  const type = p.fm.type;
+  const isQuote = type === 'quote';
+  const title = postTitle(p);
   const typeWord = (TYPE_LABELS[type] || 'A Note').replace(/^An?/, (m) => m.toLowerCase());
   const side = {
     author: !isQuote && p.fm.author
@@ -611,6 +614,90 @@ function postPage(p, prev, next, categories) {
   };
   const order = { quote: ['link', 'type', 'date'], event: ['date', 'type', 'link', 'loc'] }[type] || ['author', 'link', 'type', 'date', 'loc'];
   const sideMeta = order.map((k) => side[k]).filter(Boolean).join('\n              ');
+  return `<aside class="ak-post-side">
+          <div class="ak-side-box">
+            ${p.images[0] ? img(p.images[0], title, ' decoding="sync" fetchpriority="high"') : ''}
+            <div class="ak-side-meta">
+              ${sideMeta}
+            </div>
+          </div>
+        </aside>`;
+}
+
+/* The body blocks from the start up to (not including) the first heading of
+ * any level: what the scroll-to-next preview shows of the next item's text.
+ * The runtime trims it further to about half the sidebar's height. Mirrors
+ * postParts()/opticalEdges()'s tag walk so a heading inside a block doesn't
+ * count. */
+function bodyLeadIn(html) {
+  let depth = 0;
+  let cut = html.length;
+  for (const m of html.matchAll(/<(\/?)([a-z][a-z0-9]*)\b[^>]*>/gi)) {
+    const tag = m[2].toLowerCase();
+    if (VOID.has(tag) || m[0].endsWith('/>')) continue;
+    if (m[1]) { depth--; continue; }
+    if (depth === 0 && /^h[1-6]$/.test(tag)) { cut = m.index; break; }
+    depth++;
+  }
+  return html.slice(0, cut).trim();
+}
+
+/* The preview sits on the previous item's page, so relative asset URLs from a
+ * post's Markdown body (e.g. "photo.jpg") would resolve against that page and
+ * 404. Root them at the previewed post's own folder. The hero and sidebar
+ * images already carry absolute URLs, so they pass through unchanged. */
+function rootPreviewAssets(html, base) {
+  const abs = (u) => (isRelative(u) ? base + u.replace(/^\.\//, '') : u);
+  return html
+    .replace(/\b(src|poster)="([^"]*)"/gi, (_, a, u) => `${a}="${abs(u)}"`)
+    .replace(/\bsrcset="([^"]*)"/gi, (_, list) => `srcset="${list.split(',').map((s) => {
+      const parts = s.trim().split(/\s+/);
+      if (parts[0]) parts[0] = abs(parts[0]);
+      return parts.join(' ');
+    }).join(', ')}"`);
+}
+
+/* The scroll-to-next preview of a post: the top of its real page (hero,
+ * sidebar, the start of the body), built from the same source so it matches
+ * exactly. No gallery, no "Read more …", no tags. */
+function postPreview(p) {
+  const lead = bodyLeadIn(opticalEdges(markdown(p.body), 'first-child'));
+  const bodyHtml = lead ? `
+          <article class="ak-post-body">
+            ${rootPreviewAssets(postParts(lead), postUrl(p))}
+          </article>` : '';
+  return `${postHero(p)}
+      <div class="ak-post-body-wrap">
+        ${postSide(p)}
+        <div class="ak-post-main">${bodyHtml}
+        </div>
+      </div>`;
+}
+
+/* The scroll-to-next block for a post or project page: a visually hidden link
+ * for keyboard and no-JavaScript visitors, the empty live container (inert, so
+ * it is out of the tab order and the accessibility tree and has no click
+ * area), and the preview itself inside an inert <template> so its text never
+ * renders — search engines don't see it, and js/next.js clones it in. The
+ * container carries the page's own class, so its parts reveal and are spaced
+ * exactly as on the real page. */
+function nextBlock(url, title, kind, previewHtml) {
+  return `    <a class="ak-next-skip ak-sr-only" href="${url}">Next: ${esc(title)}</a>
+    <div class="ak-next ak-${kind}-page" aria-hidden="true" inert data-next-href="${url}"></div>
+    <template class="ak-next-tpl">
+      ${previewHtml}
+    </template>`;
+}
+
+function postPage(p, prev, next, categories, scrollNext) {
+  const type = p.fm.type;
+  const isQuote = type === 'quote';
+  const title = postTitle(p);
+  const head = postHero(p);
+  const body = isQuote
+    ? (p.body.trim() ? postParts(opticalEdges(markdown(p.body), 'first-child')) : '')
+    : postParts(opticalEdges(markdown(p.body), 'first-child')) +
+      (p.images.length > 1 ? `<div class="ak-post-gallery">${p.images.slice(1).map((s) => img(s, title)).join('')}</div>` : '');
 
   // "Read more ..." pills: All first (the Notes page), then each category.
   const allCount = categories.reduce((n, c) => n + c.posts.length, 0);
@@ -622,14 +709,7 @@ function postPage(p, prev, next, categories) {
   const main = `${prevNext(prev, next, postUrl, typeLabel)}    <main class="ak-post-page">
       ${head}
       <div class="ak-post-body-wrap">
-        <aside class="ak-post-side">
-          <div class="ak-side-box">
-            ${p.images[0] ? img(p.images[0], title) : ''}
-            <div class="ak-side-meta">
-              ${sideMeta}
-            </div>
-          </div>
-        </aside>
+        ${postSide(p)}
         <div class="ak-post-main">${body ? `
           <article class="ak-post-body">
             ${body}
@@ -642,7 +722,8 @@ function postPage(p, prev, next, categories) {
           </section>
         </div>
       </div>
-    </main>`;
+    </main>
+${scrollNext ? nextBlock(postUrl(scrollNext), postTitle(scrollNext), 'post', postPreview(scrollNext)) : ''}`;
 
   // A quoted person is not the author of the note.
   const ld = {
@@ -662,12 +743,18 @@ function postPage(p, prev, next, categories) {
     nav: 'notes', // NOTES is a post's section, as WORK is a project's
     main,
     stylesheet: p.stylesheet,
-    scripts: prefetchList([prev && postUrl(prev), next && postUrl(next)]),
+    scripts: [
+      scrollNext && '    <script type="module" src="/js/next.js"></script>',
+      prefetchList([prev && postUrl(prev), next && postUrl(next), scrollNext && postUrl(scrollNext)]),
+    ].filter(Boolean).join('\n'),
     extraMeta: [
       `<meta property="og:type" content="article" />`,
       p.date && `<meta property="article:published_time" content="${isoDate(p.date)}" />`,
+      // Preload the sidebar image (the one the scroll-to-next hand-over lands
+      // on) so it is ready for the first paint and never flashes in empty.
+      p.images[0] && `<link rel="preload" as="image" href="${esc(p.images[0])}" fetchpriority="high" />`,
       structuredData(ld, postUrl(p)),
-    ],
+    ].filter(Boolean),
   });
 }
 
@@ -796,14 +883,50 @@ function splitDisclaimer(html) {
   return [item ? text.replace(/<p>\s*<\/p>\s*/, '') : html, item];
 }
 
-function projectPage(p, prev, next) {
+/* A project's sidebar (logo or title, the details list, the link). Shared by
+ * the project page and the scroll-to-next preview. */
+function projectSide(p) {
   const fm = p.fm;
+  const title = p.title || p.slug;
+  const own = (src) => (isRelative(src) ? projectUrl(p) + src.replace(/^\.\//, '') : src);
   const dl = [
     fm.client && `<dt>Client:</dt><dd>${esc(fm.client)}</dd>`,
     fm.position && `<dt>Position:</dt><dd>${String(fm.position).split(' | ').map(esc).join('<br>')}</dd>`,
     fm.achievements && `<dt>Achievements:</dt><dd>${esc(fm.achievements)}</dd>`,
     p.date && `<dt>Date:</dt><dd>${dateHtml(p.date)}</dd>`,
   ].filter(Boolean).join('');
+  return `<aside class="ak-project-side">
+          ${fm.logo ? `<img class="ak-project-logo" src="${esc(own(fm.logo))}" alt="${esc(title)}" />` : `<h3>${esc(title.toLowerCase())}</h3>`}
+          <dl class="ak-project-details">${dl}</dl>
+          ${fm.link ? `<a class="ak-project-link" href="${esc(fm.link)}" target="_blank" rel="noopener">View Project</a>` : ''}
+        </aside>`;
+}
+
+/* The scroll-to-next preview of a project: the top of its real page (hero, the
+ * cover where it has one, the sidebar and the start of the body), from the same
+ * source. No gallery, no disclaimer. */
+function projectPreview(p) {
+  const fm = p.fm;
+  const title = p.title || p.slug;
+  const own = (src) => (isRelative(src) ? projectUrl(p) + src.replace(/^\.\//, '') : src);
+  const cover = fm.cover ? own(fm.cover) : '';
+  const heroHtml = hero(esc(title), p.subtitle ? esc(p.subtitle) : '');
+  // The next project's title, subtitle and cover only (no body, no sidebar):
+  // the reader notices the handover, then the rest comes on the real page.
+  if (cover) {
+    return `<div class="ak-project-inner is-head">
+      ${heroHtml}
+      </div>
+      <div class="ak-project-cover">${img(cover, title)}</div>`;
+  }
+  return `<article class="ak-project-inner">
+      ${heroHtml}${p.images[0] ? `
+      <div class="ak-project-body-wrap"><div class="ak-project-main">${img(p.images[0], title)}</div></div>` : ''}
+      </article>`;
+}
+
+function projectPage(p, prev, next, scrollNext) {
+  const fm = p.fm;
   const title = p.title || p.slug;
   const own = (src) => (isRelative(src) ? projectUrl(p) + src.replace(/^\.\//, '') : src);
   // `cover:` is the full-width image between the hero and the body (the main
@@ -820,7 +943,7 @@ function projectPage(p, prev, next) {
       <${cover ? 'div' : 'article'} class="ak-project-inner${cover ? ' is-head' : ''}">
       ${heroHtml}${cover ? `
       </div>
-      <div class="ak-project-cover">${img(cover, title)}</div>
+      <div class="ak-project-cover">${img(cover, title, ' decoding="sync" fetchpriority="high"')}</div>
       <article class="ak-project-inner">` : ''}
       <div class="ak-project-body-wrap">
         <div class="ak-project-main">
@@ -829,14 +952,11 @@ function projectPage(p, prev, next) {
           ${disclaimer}`}
           ${p.images.length > 1 ? `<div class="ak-project-gallery">${p.images.slice(1).map((s) => img(s, title)).join('')}</div>` : ''}
         </div>
-        <aside class="ak-project-side">
-          ${fm.logo ? `<img class="ak-project-logo" src="${esc(own(fm.logo))}" alt="${esc(title)}" />` : `<h3>${esc(title.toLowerCase())}</h3>`}
-          <dl class="ak-project-details">${dl}</dl>
-          ${fm.link ? `<a class="ak-project-link" href="${esc(fm.link)}" target="_blank" rel="noopener">View Project</a>` : ''}
-        </aside>
+        ${projectSide(p)}
       </div>${galleryHtml}
       </article>
-    </main>`;
+    </main>
+${scrollNext ? nextBlock(projectUrl(scrollNext), scrollNext.title || scrollNext.slug, 'project', projectPreview(scrollNext)) : ''}`;
   const ld = {
     '@type': 'Article',
     headline: title,
@@ -855,9 +975,16 @@ function projectPage(p, prev, next) {
     stylesheet: p.stylesheet,
     scripts: [
       galleryHtml.includes('<video') && '    <script type="module" src="/js/video.js"></script>',
-      prefetchList([prev && projectUrl(prev), next && projectUrl(next)]),
+      scrollNext && '    <script type="module" src="/js/next.js"></script>',
+      prefetchList([prev && projectUrl(prev), next && projectUrl(next), scrollNext && projectUrl(scrollNext)]),
     ].filter(Boolean).join('\n'),
-    extraMeta: [structuredData(ld, projectUrl(p))],
+    extraMeta: [
+      // Preload the cover (the page's largest image, and the one the
+      // scroll-to-next hand-over lands on): fetched early and at high priority
+      // so it is ready for the first paint and never flashes in empty.
+      cover && `<link rel="preload" as="image" href="${esc(cover)}" fetchpriority="high" />`,
+      structuredData(ld, projectUrl(p)),
+    ].filter(Boolean),
   });
 }
 
@@ -1186,14 +1313,19 @@ export async function build() {
   for (const c of categories) {
     add(categoryUrl(c.name), listingPage({ posts: c.posts, allPosts: posts, categories, activeCategory: c.name }), `category "${c.name}"`);
   }
-  posts.forEach((p, i) => add(postUrl(p), postPage(p, posts[i - 1], posts[i + 1], categories), p.source));
+  // Scroll-to-next goes on past the end of the page into the next item, and
+  // from the last item back to the first, so there is never a dead end.
+  posts.forEach((p, i) => {
+    const scrollNext = posts.length > 1 ? posts[(i + 1) % posts.length] : null;
+    add(postUrl(p), postPage(p, posts[i - 1], posts[i + 1], categories, scrollNext), p.source);
+  });
 
   projects.forEach((p, i) => {
     // Prev / next wrap around.
     const n = projects.length;
     const prev = n > 1 ? projects[(i - 1 + n) % n] : null;
     const next = n > 1 ? projects[(i + 1) % n] : null;
-    add(projectUrl(p), projectPage(p, prev, next), p.source);
+    add(projectUrl(p), projectPage(p, prev, next, next), p.source);
   });
 
   add('/about/', page({

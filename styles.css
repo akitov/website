@@ -1906,3 +1906,74 @@ h1, h2, h3, h4, h5, h6 {
 @media (max-resolution: 1.49dppx) {
   .ak-nav-link:not(.is-active) { font-weight: 500; }
 }
+
+/* ------------------------- SCROLL TO NEXT ------------------------- */
+
+/* Blog posts and project pages flow on into the next item (js/next.js); the
+ * last leads back to the first, so the reader is never at a dead end. The
+ * footer belongs to the listing pages (home, notes, categories, about, 404);
+ * on these pages the preview of the next item takes its place. */
+:is(.ak-post-page, .ak-project-page) ~ .ak-footer { display: none; }
+
+/* The live preview: a copy of the next item's real top, shown but inert (no
+ * click area, out of the tab order and the accessibility tree — see the
+ * `inert` attribute). It carries the page's own class, so its parts lay out
+ * and reveal (PAGE FADE-IN) exactly as on the real page.
+ * The gap before it is one value per layout (135 at 390, 200 at 1280), the same
+ * on every post and project: the preview's own title sits flush at the top of
+ * the preview (its hero margin is dropped here), so only this margin sets it. */
+.ak-next {
+  margin-top: clamp(135px, calc(135px + 65 * var(--t)), 200px);
+  pointer-events: none; /* belt and braces; `inert` already blocks it */
+}
+.ak-next .ak-hero { margin-top: 0; }
+
+/* The hand-over (js/next.js) finishes the move on THIS page: the end of the old
+ * page (main) and the preview are fixed in place and move up together while the
+ * old page fades out, then it goes to the next page. js sets position:fixed on
+ * both inline; this keeps the preview above the fading page. */
+.ak-next.ak-handover { z-index: 1; }
+.ak-handing-over { overflow-anchor: none; } /* no scroll-anchor jumps while we drive it */
+
+/* The next page draws in place (the move was finished on the previous page): the
+ * blocks the preview showed are already there and don't replay, the header and
+ * previous/next row fade in, and the rest is revealed just after. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* main does not fade in as a whole here (the plain content fade-in, 200ms on
+   * every load, is hidden under the arrival sheet on a normal load but would
+   * wash the just-placed content on a continuation, where there is no sheet —
+   * the cover or sidebar image visibly fading from empty). The previewed
+   * elements inside it don't fade/rise or replay either; the previewed set
+   * matches js/next.js: a project shows its title and cover; a post its title
+   * and sidebar box, plus (desktop only) the start of the body (.ak-carried). */
+  .ak-continue .ak-header ~ main,
+  .ak-continue .ak-header ~ main
+    :is(.ak-hero, .ak-project-cover, .ak-project-main > img, .ak-post-side,
+        .ak-carried, .ak-carried > li) { animation: none; }
+  /* A list box has no reveal of its own (only its items do), so hide a
+   * non-carried list until an item is revealed, so no extra block flashes. */
+  .ak-continue .ak-header ~ main .ak-post-part > :is(ol, ul):not(.ak-carried):not(:has(.is-seen)) { opacity: 0; }
+  .ak-continue .ak-header,
+  .ak-continue .ak-prevnext { animation: ak-fade-in 400ms ease-out backwards; }
+}
+
+/* Keyboard and no-JavaScript visitors are not stuck: the "Next: …" link is
+ * hidden until focused, then shown as a plain button near the top. */
+.ak-next-skip:focus {
+  position: fixed;
+  top: calc(var(--gutter-frame) + 8px);
+  left: var(--gutter-frame);
+  z-index: 5;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: .5em .8em;
+  clip-path: none;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-weight: 500;
+  text-decoration: none;
+}
