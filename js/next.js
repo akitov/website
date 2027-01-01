@@ -96,6 +96,19 @@ function init(armNow) {
     const want = (titleDocY - realTitle) + 2 * vh(); // room to scroll on past the trigger
     const have = document.documentElement.scrollHeight;
     if (want > have) box.style.paddingBottom = Math.ceil(want - have) + 'px';
+    fade();
+  }
+
+  // Scroll-driven fade (from the fluid.glass version): over the last screen
+  // before the title reaches its place, the old page fades out as the preview
+  // comes in, and scrolling back up brings it back. Tied to scroll position, so
+  // it is continuous; the glide (takeOver) carries on from wherever it is here.
+  // Off under reduced motion. The preview (a sibling of main) never fades.
+  function fade() {
+    if (fired) return; // the glide owns main's opacity once it has started
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { main.style.opacity = ''; return; }
+    const p = Math.min(1, Math.max(0, 1 - (titleDocY - realTitle - window.scrollY) / vh()));
+    main.style.opacity = p > 0 ? String(1 - p) : '';
   }
 
   // Scroll velocity (px/s), smoothed and capped, for the braking curve's start.
@@ -151,6 +164,10 @@ function init(armNow) {
   }
   function takeOver() {
     fired = true;
+    // The scroll-driven fade has already taken the old page part-way down; carry
+    // on from exactly that opacity to 0, so there is no jump or restart.
+    let o0 = parseFloat(getComputedStyle(main).opacity);
+    if (isNaN(o0)) o0 = 1;
     // Where the title lands: the place its title has on the real page. The next
     // item is the same kind of page, so this is also where the next page draws
     // its title at the top (scroll 0) — read fresh, before main is fixed (a
@@ -198,7 +215,7 @@ function init(armNow) {
       const p = Math.max(0, Math.min(1, (now - startT) / T));
       const up = `translateY(${-by * (1 - Math.pow(1 - p, 3))}px)`; // pure move up, the two together
       box.style.transform = main.style.transform = up;
-      main.style.opacity = String(Math.max(0, 1 - p * 1.4)); // the old page fades, gone before the end
+      main.style.opacity = String(o0 * (1 - p)); // continue the scroll fade from o0 to 0, no restart
       if (p >= 1) return go(s0);
       raf = requestAnimationFrame(frame);
     };
@@ -208,6 +225,7 @@ function init(armNow) {
   let lastSeen = window.scrollY;
   function onScroll() {
     sample();
+    fade();
     if (!fired && armed && window.scrollY > lastSeen && window.scrollY >= titleDocY - realTitle - MIN_GLIDE * vh()) takeOver();
     lastSeen = window.scrollY;
   }
