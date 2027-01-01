@@ -29,10 +29,11 @@ const isDown = (e) => (e.type === 'wheel' && e.deltaY > 0) || (e.type === 'keydo
 
 if (box && tpl && curHero && box.dataset.nextHref) {
   const nav = performance.getEntriesByType('navigation')[0];
-  if (nav && nav.type === 'back_forward') {
-    // Reloaded by Back/Forward: build now so the document is its full height
-    // before the browser restores the scroll position — but do not arm (the
-    // restore is not a gesture).
+  if (nav && (nav.type === 'back_forward' || nav.type === 'reload')) {
+    // Returned to by Back/Forward, or reloaded: build now and measure, which
+    // drops the inline script's temporary box height (see nextBlock) in the same
+    // step — so the page is full height for the browser's scroll restore, with no
+    // jump. Do not arm (the restore is not a gesture).
     init(false);
   } else {
     const EV = ['scroll', 'wheel', 'touchstart', 'keydown', 'pointerdown'];
@@ -83,6 +84,7 @@ function init(armNow) {
   let titleDocY = 0;
   let realTitle = 0;
   function measure() {
+    box.style.minHeight = ''; // drop the inline script's temporary restore height
     box.style.paddingBottom = '0px';
     box.style.marginTop = '';
     trim();
