@@ -23,11 +23,11 @@ const PULL = 0.15;
 
 // A darker backing fades in behind the preview as it comes into view and back
 // out to the page colour by the time the pull begins. Its strongest tint is a
-// translucent black of this alpha over the page: 0.14 takes #ededed to ~#cccccc,
-// clearly darker than the page but keeping all preview text readable. At zero it
-// is exactly the page colour (fully transparent), so there is never a seam or any
-// change to the pull / hand-over.
-const SHADE = 0.14;
+// translucent black of this alpha over the page: 0.07 takes #ededed to ~#dcdcdc,
+// a little darker than the page while keeping all preview text readable. At zero
+// it is exactly the page colour (fully transparent), so there is never a seam or
+// any change to the pull / hand-over.
+const SHADE = 0.07;
 
 const box = document.querySelector('.ak-next');
 const tpl = document.querySelector('.ak-next-tpl');
