@@ -95,7 +95,13 @@
         var first = true;
         var io = new IntersectionObserver(function (entries) {
           entries.forEach(function (e) {
-            if (e.intersectionRatio >= .25 || e.intersectionRect.height >= innerHeight / 4) {
+            /* The preview of the next post/project (inside .ak-next) reveals on
+             * half the usual amount in view, so its cover arrives sooner; every
+             * other group on the site keeps the .25 / innerHeight-quarter values. */
+            var inNext = e.target.closest('.ak-next');
+            var needRatio = inNext ? .125 : .25;
+            var needHeight = innerHeight / (inNext ? 8 : 4);
+            if (e.intersectionRatio >= needRatio || e.intersectionRect.height >= needHeight) {
               e.target.classList.add('is-seen');
               if (first) e.target.classList.add('is-early');
               io.unobserve(e.target);

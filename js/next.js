@@ -156,21 +156,25 @@ function init(armNow) {
   // (no animation, no extra listener, so it eases both ways). It holds full
   // strength while the panel rises into view and only begins to fade once its top
   // edge is a quarter-screen up from the bottom — so the strongest shade is the
-  // one the reader actually sees — then fades with the scroll to exactly the page
-  // colour where the pull zone begins, so the pull and hand-over are untouched.
-  function nextBg() {
-    if (fired) return; // the glide owns the preview past here; the tint is gone by the zone
-    const vhp = vh();
-    const zone = titleDocY - realTitle - PULL * vhp;  // where the pull begins: tint must be gone
-    const panelTop = titleDocY - gapY / 2;            // the panel's top edge (middle of the gap)
-    const holdEnd = panelTop - 0.75 * vhp;            // fade starts when the top is a quarter-screen up
-    const span = Math.max(1, zone - holdEnd);
-    const g = Math.min(1, Math.max(0, (zone - window.scrollY) / span)); // 1 until holdEnd, 0 at the pull
-    // Ease-out on the alpha so most of the drop happens late: the panel stays
-    // dark through the middle and only lightens near the pull, reaching exactly 0
-    // there (no step). a = SHADE*(1-(1-g)^2), g the linear scroll value above.
-    const a = SHADE * (1 - (1 - g) * (1 - g));
+  // one the reader actually sees — then fades with the scroll and, like the old
+  // page's fade, keeps going through the pull to reach exactly the page colour at
+  // the landing (the title's final place), so the next page shows no colour step.
+  // The linear value runs 1 at the quarter-screen hold to 0 at the landing scroll;
+  // the alpha eases it so most of the drop happens late.
+  function shadeSpan() {
+    const place = titleDocY - realTitle;              // scrollY where the title lands
+    const holdEnd = (titleDocY - gapY / 2) - 0.75 * vh(); // top edge a quarter-screen up
+    return { place, span: Math.max(1, place - holdEnd) };
+  }
+  function paintShade(g) {
+    g = Math.min(1, Math.max(0, g));
+    const a = SHADE * (1 - (1 - g) * (1 - g)); // ease-out: dark through the middle, drop late, 0 at g=0
     shade.style.backgroundColor = a > 0 ? `rgba(0,0,0,${a.toFixed(3)})` : '';
+  }
+  function nextBg() {
+    if (fired) return; // during the pull the glide's frame loop drives the tint (to 0 at the landing)
+    const s = shadeSpan();
+    paintShade((s.place - window.scrollY) / s.span);
   }
 
   // Scroll velocity (px/s), smoothed and capped, for the braking curve's start.
@@ -282,6 +286,11 @@ function init(armNow) {
     const Tspeed = v0 > 0 ? 3 * by / v0 * 1000 : Infinity;     // short enough to begin at v0 with no overshoot
     const T = reduce ? 1 : Math.max(130, Math.min(Trest, Tspeed));
     const a = Math.min(v0 * T / 1000, 3 * by);                 // Hermite start tangent, no-overshoot cap
+    // The backing carries on fading through the pull: from its value at the
+    // take-over to exactly 0 as the title covers the last `by` px to its place,
+    // so it is gone precisely at the landing and the next page shows no step.
+    const sp = shadeSpan();
+    const shadeG0 = Math.min(1, Math.max(0, (sp.place - s0) / sp.span));
     const startT = performance.now();
     const frame = (now) => {
       // Clamp to [0, 1]: the first frame's timestamp can be a touch before startT.
@@ -289,6 +298,7 @@ function init(armNow) {
       const d = (s * s * s - 2 * s * s + s) * a + (3 * s * s - 2 * s * s * s) * by; // Hermite: start speed a/T, end 0
       box.style.transform = main.style.transform = `translateY(${-d}px)`;
       main.style.opacity = String(o0 * (1 - s)); // continue the scroll fade from o0 to 0, no restart
+      paintShade(by > 0 ? shadeG0 * (1 - d / by) : 0); // fade the backing to 0 as the title reaches its place
       if (s >= 1) return go(s0);
       raf = requestAnimationFrame(frame);
     };
@@ -318,6 +328,7 @@ function init(armNow) {
     box.classList.remove('ak-handover');
     document.documentElement.classList.remove('ak-handing-over');
     ['position', 'top', 'left', 'width', 'margin', 'transform', 'opacity', 'willChange'].forEach((p) => { box.style[p] = ''; main.style[p] = ''; });
+    shade.style.backgroundColor = ''; // measure()/nextBg() below repaints it for the restored scroll
     if (phMain) { phMain.remove(); phMain = null; }
     if (phBox) { phBox.remove(); phBox = null; }
     lastSeen = lastY = window.scrollY;

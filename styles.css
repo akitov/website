@@ -1946,6 +1946,13 @@ h1, h2, h3, h4, h5, h6 {
   z-index: -1;
   pointer-events: none;
 }
+/* The PAGE FADE-IN rule matches any child of .ak-next too, so it would give this
+ * layer the reveal animation: paused and hidden (opacity 0) until .is-seen, which
+ * this layer never gets. Browsers that don't parse random() drop that rule and
+ * show the layer; those that do (Safari/WebKit) left it invisible. Opt the layer
+ * out — it is scroll-driven, never animated. Same specificity as the fade-in
+ * selector, placed later, so it wins the animation shorthand. */
+.ak-header ~ .ak-next > .ak-next-shade { animation: none; }
 
 /* The hand-over (js/next.js) finishes the move on THIS page: the end of the old
  * page (main) and the preview are fixed in place and move up together while the
