@@ -21,6 +21,14 @@
 // whether they are still scrolling or have stopped there. One constant to tune.
 const PULL = 0.15;
 
+// A darker backing fades in behind the preview as it comes into view and back
+// out to the page colour by the time the pull begins. Its strongest tint is a
+// translucent black of this alpha over the page: 0.08 takes #ededed to ~#dadada,
+// the site's own darker surface (styles.css) — subtle but clear on a phone, text
+// contrast unchanged. At zero it is exactly the page colour (fully transparent),
+// so there is never a seam or any change to the pull / hand-over.
+const SHADE = 0.08;
+
 const box = document.querySelector('.ak-next');
 const tpl = document.querySelector('.ak-next-tpl');
 const curHero = document.querySelector('main .ak-hero');
@@ -106,6 +114,7 @@ function init(armNow) {
     const have = document.documentElement.scrollHeight;
     if (want > have) box.style.paddingBottom = Math.ceil(want - have) + 'px';
     fade();
+    nextBg();
   }
 
   // Scroll-driven fade (from the fluid.glass version): over the last screen
@@ -118,6 +127,20 @@ function init(armNow) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { main.style.opacity = ''; return; }
     const p = Math.min(1, Math.max(0, 1 - (titleDocY - realTitle - window.scrollY) / vh()));
     main.style.opacity = p > 0 ? String(1 - p) : '';
+  }
+
+  // The preview's darker backing, driven by the same scroll position as fade()
+  // (no animation, no extra listener, so it eases both ways). Strongest when the
+  // box first comes into view — one screen above the title's document position,
+  // where the box top sits (its hero margin is dropped here) — and exactly the
+  // page colour where the pull zone begins, so the pull and hand-over are
+  // untouched. A translucent black tint: at g = 0 it clears to the page colour.
+  function nextBg() {
+    if (fired) return; // the glide owns the box past here; the tint is already gone by the zone
+    const zone = titleDocY - realTitle - PULL * vh();   // where the pull begins: tint must be gone
+    const span = Math.max(1, zone - (titleDocY - vh())); // first sight -> zone
+    const g = Math.min(1, Math.max(0, (zone - window.scrollY) / span));
+    box.style.backgroundColor = g > 0 ? `rgba(0,0,0,${(g * SHADE).toFixed(3)})` : '';
   }
 
   // Scroll velocity (px/s), smoothed and capped, for the braking curve's start.
@@ -250,6 +273,7 @@ function init(armNow) {
   function onScroll() {
     sample();
     fade();
+    nextBg();
     const dir = window.scrollY - lastSeen;
     if (dir !== 0) lastDir = dir;
     // Pull in only on a downward movement into the zone, never while scrolling up.
