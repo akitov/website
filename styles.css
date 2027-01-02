@@ -1923,10 +1923,29 @@ h1, h2, h3, h4, h5, h6 {
  * on every post and project: the preview's own title sits flush at the top of
  * the preview (its hero margin is dropped here), so only this margin sets it. */
 .ak-next {
+  position: relative; /* containing block for the backing layer */
+  isolation: isolate; /* own stacking context, so the z-index:-1 backing sits above the page colour, not behind it */
   margin-top: clamp(135px, calc(135px + 65 * var(--t)), 200px);
   pointer-events: none; /* belt and braces; `inert` already blocks it */
 }
 .ak-next .ak-hero { margin-top: 0; }
+
+/* The darker backing behind the preview (js/next.js fades its colour in and out
+ * with the scroll). An absolutely positioned layer, so it paints without moving
+ * anything — the title place, the gap above it and the page height are unchanged.
+ * It starts at the middle of the gap above the title (half the .ak-next margin,
+ * ~68px at 390 to ~100px at 1280), so its straight top edge is clear of the
+ * title, and runs to the bottom of the box. z-index:-1 keeps it behind the
+ * preview content but above the page colour. Colour starts transparent. */
+.ak-next-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(clamp(135px, calc(135px + 65 * var(--t)), 200px) / -2);
+  bottom: 0;
+  z-index: -1;
+  pointer-events: none;
+}
 
 /* The hand-over (js/next.js) finishes the move on THIS page: the end of the old
  * page (main) and the preview are fixed in place and move up together while the

@@ -56,6 +56,15 @@ function init(armNow) {
   box.appendChild(tpl.content.cloneNode(true));
   if (window.akReveal) akReveal(box);
 
+  // The darker backing is its own layer (see .ak-next-shade in styles.css),
+  // absolutely positioned behind the preview content, so painting it never moves
+  // anything: the title place, the gap above it and the page height are all
+  // unchanged. Its top edge sits at the middle of the gap (half the .ak-next
+  // margin), clear of the title; nextBg() sets its colour from the scroll.
+  const shade = document.createElement('div');
+  shade.className = 'ak-next-shade';
+  box.insertBefore(shade, box.firstChild);
+
   const phone = () => matchMedia('(max-width: 760px)').matches; // the site's own breakpoint
   const vh = () => window.innerHeight;
   const main = document.querySelector('main');
@@ -91,6 +100,7 @@ function init(armNow) {
   // one value per layout, and there is always a screen of room below it.
   let titleDocY = 0;
   let realTitle = 0;
+  let gapY = 0; // the gap above the title (px), for the shade panel's top edge
   function measure() {
     // Keep the temporary restore height in place while we remeasure (the inline
     // script's min-height on a Back/Forward or reload, or the one a previous
@@ -111,6 +121,7 @@ function init(armNow) {
       if (r.width > 2 && r.height > 2) lastBottom = Math.max(lastBottom, r.bottom + window.scrollY);
     });
     const gap = 135 + 65 * Math.min(1, Math.max(0, (window.innerWidth - 390) / 890)); // 135 at 390, 200 at 1280
+    gapY = gap;
     titleDocY = docY(t);
     // Self-correcting from the current margin (whatever it is), so it need never be
     // cleared first: after this the gap above the preview is exactly `gap`.
@@ -142,17 +153,20 @@ function init(armNow) {
   }
 
   // The preview's darker backing, driven by the same scroll position as fade()
-  // (no animation, no extra listener, so it eases both ways). Strongest when the
-  // box first comes into view — one screen above the title's document position,
-  // where the box top sits (its hero margin is dropped here) — and exactly the
-  // page colour where the pull zone begins, so the pull and hand-over are
-  // untouched. A translucent black tint: at g = 0 it clears to the page colour.
+  // (no animation, no extra listener, so it eases both ways). It holds full
+  // strength while the panel rises into view and only begins to fade once its top
+  // edge is a quarter-screen up from the bottom — so the strongest shade is the
+  // one the reader actually sees — then fades with the scroll to exactly the page
+  // colour where the pull zone begins, so the pull and hand-over are untouched.
   function nextBg() {
-    if (fired) return; // the glide owns the box past here; the tint is already gone by the zone
-    const zone = titleDocY - realTitle - PULL * vh();   // where the pull begins: tint must be gone
-    const span = Math.max(1, zone - (titleDocY - vh())); // first sight -> zone
-    const g = Math.min(1, Math.max(0, (zone - window.scrollY) / span));
-    box.style.backgroundColor = g > 0 ? `rgba(0,0,0,${(g * SHADE).toFixed(3)})` : '';
+    if (fired) return; // the glide owns the preview past here; the tint is gone by the zone
+    const vhp = vh();
+    const zone = titleDocY - realTitle - PULL * vhp;  // where the pull begins: tint must be gone
+    const panelTop = titleDocY - gapY / 2;            // the panel's top edge (middle of the gap)
+    const holdEnd = panelTop - 0.75 * vhp;            // fade starts when the top is a quarter-screen up
+    const span = Math.max(1, zone - holdEnd);
+    const g = Math.min(1, Math.max(0, (zone - window.scrollY) / span)); // 1 until holdEnd, 0 at the pull
+    shade.style.backgroundColor = g > 0 ? `rgba(0,0,0,${(g * SHADE).toFixed(3)})` : '';
   }
 
   // Scroll velocity (px/s), smoothed and capped, for the braking curve's start.
