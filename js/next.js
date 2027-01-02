@@ -23,11 +23,11 @@ const PULL = 0.15;
 
 // A darker backing fades in behind the preview as it comes into view and back
 // out to the page colour by the time the pull begins. Its strongest tint is a
-// translucent black of this alpha over the page: 0.07 takes #ededed to ~#dcdcdc,
-// a little darker than the page while keeping all preview text readable. At zero
+// translucent black of this alpha over the page: 0.035 takes #ededed to ~#e5e5e5,
+// a touch darker than the page while keeping all preview text readable. At zero
 // it is exactly the page colour (fully transparent), so there is never a seam or
 // any change to the pull / hand-over.
-const SHADE = 0.07;
+const SHADE = 0.035;
 
 const box = document.querySelector('.ak-next');
 const tpl = document.querySelector('.ak-next-tpl');
@@ -169,7 +169,7 @@ function init(armNow) {
   function paintShade(g) {
     g = Math.min(1, Math.max(0, g));
     const a = SHADE * (1 - (1 - g) * (1 - g)); // ease-out: dark through the middle, drop late, 0 at g=0
-    shade.style.backgroundColor = a > 0 ? `rgba(0,0,0,${a.toFixed(3)})` : '';
+    shade.style.backgroundColor = a > 0 ? `rgba(0,0,0,${a.toFixed(4)})` : '';
   }
   function nextBg() {
     if (fired) return; // during the pull the glide's frame loop drives the tint (to 0 at the landing)
