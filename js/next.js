@@ -23,11 +23,11 @@ const PULL = 0.15;
 
 // A darker backing fades in behind the preview as it comes into view and back
 // out to the page colour by the time the pull begins. Its strongest tint is a
-// translucent black of this alpha over the page: 0.08 takes #ededed to ~#dadada,
-// the site's own darker surface (styles.css) — subtle but clear on a phone, text
-// contrast unchanged. At zero it is exactly the page colour (fully transparent),
-// so there is never a seam or any change to the pull / hand-over.
-const SHADE = 0.08;
+// translucent black of this alpha over the page: 0.14 takes #ededed to ~#cccccc,
+// clearly darker than the page but keeping all preview text readable. At zero it
+// is exactly the page colour (fully transparent), so there is never a seam or any
+// change to the pull / hand-over.
+const SHADE = 0.14;
 
 const box = document.querySelector('.ak-next');
 const tpl = document.querySelector('.ak-next-tpl');
@@ -166,7 +166,11 @@ function init(armNow) {
     const holdEnd = panelTop - 0.75 * vhp;            // fade starts when the top is a quarter-screen up
     const span = Math.max(1, zone - holdEnd);
     const g = Math.min(1, Math.max(0, (zone - window.scrollY) / span)); // 1 until holdEnd, 0 at the pull
-    shade.style.backgroundColor = g > 0 ? `rgba(0,0,0,${(g * SHADE).toFixed(3)})` : '';
+    // Ease-out on the alpha so most of the drop happens late: the panel stays
+    // dark through the middle and only lightens near the pull, reaching exactly 0
+    // there (no step). a = SHADE*(1-(1-g)^2), g the linear scroll value above.
+    const a = SHADE * (1 - (1 - g) * (1 - g));
+    shade.style.backgroundColor = a > 0 ? `rgba(0,0,0,${a.toFixed(3)})` : '';
   }
 
   // Scroll velocity (px/s), smoothed and capped, for the braking curve's start.
