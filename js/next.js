@@ -92,9 +92,13 @@ function init(armNow) {
   let titleDocY = 0;
   let realTitle = 0;
   function measure() {
-    box.style.minHeight = ''; // drop the inline script's temporary restore height
-    box.style.paddingBottom = '0px';
-    box.style.marginTop = '';
+    // Keep the temporary restore height in place while we remeasure (the inline
+    // script's min-height on a Back/Forward or reload, or the one a previous
+    // measure left), and set the final height in ONE min-height assignment at the
+    // end. The page is never shrunk in between, so a scroll restore that lands
+    // during the measure — WebKit restores around load, a few ms after this runs —
+    // is never clamped to a briefly shorter page. min-height (not padding) is the
+    // single room mechanism, so temp -> final is one reassignment, no short moment.
     trim();
     const t = box.querySelector('.ak-hero');
     if (!t) return;
@@ -108,11 +112,19 @@ function init(armNow) {
     });
     const gap = 135 + 65 * Math.min(1, Math.max(0, (window.innerWidth - 390) / 890)); // 135 at 390, 200 at 1280
     titleDocY = docY(t);
+    // Self-correcting from the current margin (whatever it is), so it need never be
+    // cleared first: after this the gap above the preview is exactly `gap`.
     box.style.marginTop = (parseFloat(getComputedStyle(box).marginTop) + gap - (titleDocY - lastBottom)) + 'px';
     titleDocY = docY(t);
-    const want = (titleDocY - realTitle) + 2 * vh(); // room to scroll on past the trigger
-    const have = document.documentElement.scrollHeight;
-    if (want > have) box.style.paddingBottom = Math.ceil(want - have) + 'px';
+    // Fill down to two screens past the title's place via min-height. The preview,
+    // its title and the gap are all anchored at the box top, so min-height changes
+    // nothing the reader sees; it only sets the room below and the full page height
+    // for a restore. One grow-or-set assignment (never cleared to a shorter value
+    // first), so the page does not dip; if the box's own content is already taller,
+    // min-height is ignored and the natural height stands.
+    const want = (titleDocY - realTitle) + 2 * vh(); // total document height wanted
+    const boxTop = box.getBoundingClientRect().top + window.scrollY;
+    box.style.minHeight = Math.max(0, Math.ceil(want - boxTop)) + 'px';
     fade();
     nextBg();
   }

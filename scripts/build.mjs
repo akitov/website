@@ -752,9 +752,10 @@ function nextBlock(url, title, kind, previewHtml) {
     <div class="ak-next ak-${kind}-page" aria-hidden="true" inert data-next-href="${url}"></div>
     <script>/* Back/Forward and reload restore the scroll before js/next.js has built the
       preview, which would clamp it to the short page. Only for those, give the empty
-      box about three screens so the page is tall enough; js/next.js drops it the moment
-      it builds and measures the preview (no jump), and, if that never happens (script
-      off or nothing to build), it drops on load, so no one is left with blank space. */
+      box about three screens so the page is tall enough; js/next.js replaces this with
+      the final height the moment it measures the preview (one min-height step, no dip or
+      jump), and, if that never happens (script off or nothing to build), it clears on
+      load, so no one is left with blank space. */
     (function(){var b=document.currentScript.previousElementSibling,n=performance.getEntriesByType('navigation')[0];
     if(b&&n&&(n.type==='back_forward'||n.type==='reload')){b.style.minHeight='300vh';
     addEventListener('load',function(){if(!b.children.length)b.style.minHeight='';});}})();</script>
