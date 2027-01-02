@@ -2,7 +2,7 @@
  * it goes on into the next item (the last leads back to the first, so there is
  * never a dead end). Four steps:
  *   1. the preview sits a fixed distance below the page, with room below it;
- *   2. once the reader has scrolled down into the pull zone (within PULL of a
+ *   2. once the reader has scrolled down into the pull zone (within pull() of a
  *      screen of the place), the page takes the preview out of native scrolling
  *      and pulls its title the rest of the way to the place the title has on the
  *      real page, on one curve that starts at the reader's scroll speed and
@@ -18,8 +18,15 @@
 
 // The pull zone: once the reader has scrolled down to within this fraction of a
 // screen of the title's place, the preview is pulled the rest of the way in,
-// whether they are still scrolling or have stopped there. One constant to tune.
-const PULL = 0.15;
+// whether they are still scrolling or have stopped there. The fraction grows as
+// the window narrows — 0.15 at 1280 and wider up to 0.30 at 390 and narrower
+// (the same 390..1280 range as the gap) — so a phone starts the pull from twice
+// as far. Every use reads pull(), so it follows a resize or a rotation.
+const PULL_WIDE = 0.15;   // at 1280 and wider
+const PULL_NARROW = 0.30; // at 390 and narrower
+function pull() {
+  return PULL_NARROW - (PULL_NARROW - PULL_WIDE) * Math.min(1, Math.max(0, (window.innerWidth - 390) / 890));
+}
 
 // A darker backing fades in behind the preview as it comes into view and back
 // out to the page colour by the time the pull begins. Its strongest tint is a
@@ -156,15 +163,15 @@ function init(armNow) {
   // (no animation, no extra listener, so it eases both ways). It holds full
   // strength while the panel rises into view and only begins to fade once its top
   // edge is a quarter-screen up from the bottom — so the strongest shade is the
-  // one the reader actually sees — then fades with the scroll and, like the old
-  // page's fade, keeps going through the pull to reach exactly the page colour at
-  // the landing (the title's final place), so the next page shows no colour step.
-  // The linear value runs 1 at the quarter-screen hold to 0 at the landing scroll;
-  // the alpha eases it so most of the drop happens late.
+  // one the reader actually sees — then fades with the scroll to reach exactly the
+  // page colour where the pull begins (pull() of a screen above the place, so the
+  // zero point moves out with the window), and stays transparent through the pull.
+  // The linear value runs 1 at the quarter-screen hold to 0 at the pull; the alpha
+  // eases it so most of the drop happens late.
   function shadeSpan() {
-    const place = titleDocY - realTitle;              // scrollY where the title lands
-    const holdEnd = (titleDocY - gapY / 2) - 0.75 * vh(); // top edge a quarter-screen up
-    return { place, span: Math.max(1, place - holdEnd) };
+    const zero = (titleDocY - realTitle) - pull() * vh(); // the pull begins here: the tint must be gone
+    const holdEnd = (titleDocY - gapY / 2) - 0.75 * vh(); // top edge a quarter-screen up: full strength held to here
+    return { zero, span: Math.max(1, zero - holdEnd) };
   }
   function paintShade(g) {
     g = Math.min(1, Math.max(0, g));
@@ -172,9 +179,9 @@ function init(armNow) {
     shade.style.backgroundColor = a > 0 ? `rgba(0,0,0,${a.toFixed(4)})` : '';
   }
   function nextBg() {
-    if (fired) return; // during the pull the glide's frame loop drives the tint (to 0 at the landing)
+    if (fired) return; // already transparent by the time the pull begins, and transparent throughout it
     const s = shadeSpan();
-    paintShade((s.place - window.scrollY) / s.span);
+    paintShade((s.zero - window.scrollY) / s.span);
   }
 
   // Scroll velocity (px/s), smoothed and capped, for the braking curve's start.
@@ -276,21 +283,22 @@ function init(armNow) {
     // One cubic-Hermite pull: the unit rises by `by`, the curve starting at the
     // reader's scroll speed v0 and braking to zero exactly on the place. From
     // rest (v0=0) it is a smoothstep — it starts from zero and gathers pace. The
-    // time is the shorter of: a distance-based rest time (~1s for a full zone,
-    // scaling down for a shorter rise, so the feel is constant) and the time
-    // that lets the curve start at v0 without overshooting (3*by/v0). `a` is the
-    // start tangent, capped at 3*by so the curve never overshoots or reverses
+    // time is the shorter of: a distance-based rest time (~1s for a full 0.15
+    // zone, scaling down for a shorter rise, so the feel is constant) and the
+    // time that lets the curve start at v0 without overshooting (3*by/v0). `a` is
+    // the start tangent, capped at 3*by so the curve never overshoots or reverses
     // for any v0 (only a very fast swipe over a tiny rise is clamped).
-    const full = PULL * vh();                                  // the longest possible rise (a full zone)
-    const Trest = full > 0 ? 1000 * (by / full) : 0;           // ~1000ms at a full zone, scales with the rise
+    const full = pull() * vh();                                // the longest possible rise (this width's full zone)
+    // A wider zone (a narrower window) takes proportionally longer from a
+    // standstill, scaled by the square root of the zone relative to the 0.15 one,
+    // like gravity: a doubled distance is ~1.4x the time, not 2x (so it is not
+    // twice as fast). Desktop (0.15) keeps its exact timing. Only the rest time
+    // widens; a reader who is scrolling is still caught at their own speed (Tspeed).
+    const widen = Math.sqrt(pull() / PULL_WIDE);               // 1 at 1280+, ~1.41 at 390
+    const Trest = full > 0 ? 1000 * (by / full) * widen : 0;   // ~1000ms*widen at a full zone, scales with the rise
     const Tspeed = v0 > 0 ? 3 * by / v0 * 1000 : Infinity;     // short enough to begin at v0 with no overshoot
     const T = reduce ? 1 : Math.max(130, Math.min(Trest, Tspeed));
     const a = Math.min(v0 * T / 1000, 3 * by);                 // Hermite start tangent, no-overshoot cap
-    // The backing carries on fading through the pull: from its value at the
-    // take-over to exactly 0 as the title covers the last `by` px to its place,
-    // so it is gone precisely at the landing and the next page shows no step.
-    const sp = shadeSpan();
-    const shadeG0 = Math.min(1, Math.max(0, (sp.place - s0) / sp.span));
     const startT = performance.now();
     const frame = (now) => {
       // Clamp to [0, 1]: the first frame's timestamp can be a touch before startT.
@@ -298,15 +306,14 @@ function init(armNow) {
       const d = (s * s * s - 2 * s * s + s) * a + (3 * s * s - 2 * s * s * s) * by; // Hermite: start speed a/T, end 0
       box.style.transform = main.style.transform = `translateY(${-d}px)`;
       main.style.opacity = String(o0 * (1 - s)); // continue the scroll fade from o0 to 0, no restart
-      paintShade(by > 0 ? shadeG0 * (1 - d / by) : 0); // fade the backing to 0 as the title reaches its place
-      if (s >= 1) return go(s0);
+      if (s >= 1) return go(s0); // the backing is already transparent by the pull, so the glide leaves it alone
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
   }
 
-  // In the pull zone: within PULL of a screen before the title reaches its place.
-  function inZone() { return window.scrollY >= titleDocY - realTitle - PULL * vh(); }
+  // In the pull zone: within pull() of a screen before the title reaches its place.
+  function inZone() { return window.scrollY >= titleDocY - realTitle - pull() * vh(); }
 
   let lastSeen = window.scrollY;
   let lastDir = 0; // sign of the last scroll movement: +down, -up
