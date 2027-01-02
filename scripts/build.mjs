@@ -45,6 +45,41 @@ const ABOUT_DESCRIPTION = `${SITE_NAME} is a 0→1 product leader and founder fr
 // Copied into _site/ as they are.
 const STATIC = ['styles.css', 'js', 'assets', 'favicon.ico'];
 
+// Asset fingerprints (cache-busting). styles.css and the JS modules have fixed
+// addresses that Cloudflare and browsers keep for 600 s, so right after a
+// publish a page could run with the previous styles.css (the title then stopped
+// 40px too low until it expired). Give each a ?v=<hash of its content>: changed
+// content gets a new address and a fresh fetch, unchanged content keeps its
+// address and stays cached. A static host ignores the query and serves the file
+// by name, so the files on disk, the publish step and the text/agent files are
+// unaffected. A JS file that imports or loads another JS carries that file's
+// version in the address too, so a page and its whole module graph always move
+// together. Built in dependency order, so a change in a leaf ripples up.
+const assetVer = {};  // '/styles.css' -> '1a2b3c4d5e', …
+const assetOut = {};  // 'js/masonry.js' -> rewritten text to write into _site/
+(() => {
+  const h = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 10);
+  const src = (rel) => readFileSync(path.join(ROOT, rel));
+  const ver = '/js/vendor/masonry.pkgd.min.js';
+  assetVer[ver] = h(src('js/vendor/masonry.pkgd.min.js'));
+  // masonry.js loads the vendor library by URL at runtime; home.js and work.js
+  // import masonry.js. Carry each imported file's version in the address.
+  const masonry = src('js/masonry.js').toString().replace(ver, `${ver}?v=${assetVer[ver]}`);
+  assetVer['/js/masonry.js'] = h(masonry);
+  assetOut['js/masonry.js'] = masonry;
+  for (const n of ['home', 'work']) {
+    const js = src(`js/${n}.js`).toString().replace('./masonry.js', `./masonry.js?v=${assetVer['/js/masonry.js']}`);
+    assetVer[`/js/${n}.js`] = h(js);
+    assetOut[`js/${n}.js`] = js;
+  }
+  for (const rel of ['js/main.js', 'js/next.js', 'js/video.js', 'styles.css']) assetVer['/' + rel] = h(src(rel));
+})();
+
+// Add the version query to every fingerprinted css/js address in a built page.
+function fingerprint(html) {
+  return html.replace(/\b(href|src)="(\/[^"?#]+\.(?:css|js))"/g, (m, attr, url) => (assetVer[url] ? `${attr}="${url}?v=${assetVer[url]}"` : m));
+}
+
 const TYPE_LABELS = { quote: 'A Quote', lesson: 'A Lesson', event: 'An Event' };
 
 // ================================================================ helpers
@@ -143,27 +178,49 @@ function jpegSize(buf) {
   return undefined;
 }
 
+function sizeFromBuffer(buf) {
+  if (buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47) {
+    return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }; // PNG IHDR
+  }
+  if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) return jpegSize(buf) || null;
+  return null;
+}
+
 async function readImageSize(file) {
   let fh;
   try {
     fh = await fs.open(file, 'r');
     const head = Buffer.alloc(65536);
     const { bytesRead } = await fh.read(head, 0, head.length, 0);
-    let buf = head.subarray(0, bytesRead);
-    if (buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47) {
-      return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }; // PNG IHDR
-    }
-    if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
-      let d = jpegSize(buf);
-      if (d === undefined) { d = jpegSize(await fs.readFile(file)); } // SOF past the 64 KB header
-      return d || null;
-    }
-    return null;
+    const buf = head.subarray(0, bytesRead);
+    const d = sizeFromBuffer(buf);
+    if (d === null && buf[0] === 0xff && buf[1] === 0xd8) return jpegSize(await fs.readFile(file)) || null; // SOF past the 64 KB header
+    return d;
   } catch {
     return null;
   } finally {
     await fh?.close();
   }
+}
+
+// The same, read synchronously for the Markdown image renderer (one-shot build).
+function sizeSync(file) {
+  try { return sizeFromBuffer(readFileSync(file)); } catch { return null; }
+}
+
+// The folder and URL of the item whose body Markdown is being rendered now, so
+// the image renderer can size a relative image from the file and reserve its
+// box. Set around each body render, restored after (previews nest). noSize
+// collects images that got no size (external, or an unreadable/other format).
+let imgCtx = null;
+const noSize = new Set();
+function sizeMarkdownImage(href) {
+  if (!isRelative(href)) { noSize.add(href); return null; }
+  if (!imgCtx) return null;
+  const name = href.replace(/^\.\//, '');
+  const d = sizeSync(path.join(imgCtx.folder, name));
+  if (!d) noSize.add(imgCtx.url + name);
+  return d;
 }
 
 /* The smaller AVIF copies of a JPEG, written next to it by
@@ -217,13 +274,16 @@ async function readContent(dir, urlBase) {
     // `images: [hero.jpg]` means the file in this folder.
     const raw = Array.isArray(fm.images) ? fm.images : fm.images || fm.image ? [fm.images || fm.image] : [];
     const images = raw.map((src) => (isRelative(src) ? url + src.replace(/^\.\//, '') : src));
-    // Record the pixel size of the card/sidebar image (images[0]) and the
-    // project cover so their <img> reserves height before it loads.
-    for (const rel of [raw[0], fm.cover]) {
-      if (!rel || !isRelative(rel)) continue;
+    // Record the pixel size of every listed image (card/sidebar and gallery),
+    // the project cover and the sidebar logo, so each <img> reserves its box
+    // before it loads. Relative files with no readable size are reported.
+    for (const rel of [...raw, fm.cover, fm.logo]) {
+      if (!rel) continue;
+      if (!isRelative(rel)) { noSize.add(rel); continue; }
       const name = rel.replace(/^\.\//, '');
       const dims = await readImageSize(path.join(folder, name));
       if (dims) imgDims.set(url + name, dims);
+      else noSize.add(url + name);
     }
     // The home page's covers.
     const first = dir === 'projects' && raw[0] && isRelative(raw[0]) && raw[0].replace(/^\.\//, '');
@@ -296,9 +356,12 @@ function picture(src, sizes, imgTag) {
 marked.use({
   renderer: {
     image(href, title, text) {
-      if (!title) return false;
-      const tag = marked.Renderer.prototype.image.call(this, href, null, text);
-      return `<figure class="ak-figure">${tag}<figcaption>${title}</figcaption></figure>`;
+      let tag = marked.Renderer.prototype.image.call(this, href, null, text);
+      // Reserve the box: write the file's real width/height, so the page does
+      // not grow as each body image loads. CSS keeps the displayed size.
+      const d = sizeMarkdownImage(href);
+      if (d && !/\swidth=/.test(tag)) tag = tag.replace('<img ', `<img width="${d.w}" height="${d.h}" `);
+      return title ? `<figure class="ak-figure">${tag}<figcaption>${title}</figcaption></figure>` : tag;
     },
   },
 });
@@ -661,7 +724,10 @@ function rootPreviewAssets(html, base) {
  * sidebar, the start of the body), built from the same source so it matches
  * exactly. No gallery, no "Read more …", no tags. */
 function postPreview(p) {
+  const save = imgCtx;
+  imgCtx = { folder: p.folder, url: postUrl(p) };
   const lead = bodyLeadIn(opticalEdges(markdown(p.body), 'first-child'));
+  imgCtx = save;
   const bodyHtml = lead ? `
           <article class="ak-post-body">
             ${rootPreviewAssets(postParts(lead), postUrl(p))}
@@ -684,12 +750,21 @@ function postPreview(p) {
 function nextBlock(url, title, kind, previewHtml) {
   return `    <a class="ak-next-skip ak-sr-only" href="${url}">Next: ${esc(title)}</a>
     <div class="ak-next ak-${kind}-page" aria-hidden="true" inert data-next-href="${url}"></div>
+    <script>/* Back/Forward and reload restore the scroll before js/next.js has built the
+      preview, which would clamp it to the short page. Only for those, give the empty
+      box about three screens so the page is tall enough; js/next.js drops it the moment
+      it builds and measures the preview (no jump), and, if that never happens (script
+      off or nothing to build), it drops on load, so no one is left with blank space. */
+    (function(){var b=document.currentScript.previousElementSibling,n=performance.getEntriesByType('navigation')[0];
+    if(b&&n&&(n.type==='back_forward'||n.type==='reload')){b.style.minHeight='300vh';
+    addEventListener('load',function(){if(!b.children.length)b.style.minHeight='';});}})();</script>
     <template class="ak-next-tpl">
       ${previewHtml}
     </template>`;
 }
 
 function postPage(p, prev, next, categories, scrollNext) {
+  imgCtx = { folder: p.folder, url: postUrl(p) };
   const type = p.fm.type;
   const isQuote = type === 'quote';
   const title = postTitle(p);
@@ -896,7 +971,7 @@ function projectSide(p) {
     p.date && `<dt>Date:</dt><dd>${dateHtml(p.date)}</dd>`,
   ].filter(Boolean).join('');
   return `<aside class="ak-project-side">
-          ${fm.logo ? `<img class="ak-project-logo" src="${esc(own(fm.logo))}" alt="${esc(title)}" />` : `<h3>${esc(title.toLowerCase())}</h3>`}
+          ${fm.logo ? `<img class="ak-project-logo" src="${esc(own(fm.logo))}" alt="${esc(title)}"${dimsAttr(own(fm.logo))} />` : `<h3>${esc(title.toLowerCase())}</h3>`}
           <dl class="ak-project-details">${dl}</dl>
           ${fm.link ? `<a class="ak-project-link" href="${esc(fm.link)}" target="_blank" rel="noopener">View Project</a>` : ''}
         </aside>`;
@@ -926,6 +1001,7 @@ function projectPreview(p) {
 }
 
 function projectPage(p, prev, next, scrollNext) {
+  imgCtx = { folder: p.folder, url: projectUrl(p) };
   const fm = p.fm;
   const title = p.title || p.slug;
   const own = (src) => (isRelative(src) ? projectUrl(p) + src.replace(/^\.\//, '') : src);
@@ -1369,6 +1445,9 @@ export async function build() {
       filter: (src) => !path.basename(src).startsWith('.'),
     }).catch((err) => { if (err.code !== 'ENOENT') throw err; });
   }
+  // Overwrite the JS that imports or loads another JS with the rewritten copy
+  // that carries the imported file's ?v= (assetVer/assetOut above).
+  for (const [rel, text] of Object.entries(assetOut)) await fs.writeFile(path.join(OUT, rel), text);
   // Each post's / project's own files (images, style.css, scene.html, …) go
   // next to its page. The .md source and anything starting with _ stay out.
   for (const [p, url] of [...posts.map((p) => [p, postUrl(p)]), ...projects.map((p) => [p, projectUrl(p)])]) {
@@ -1380,19 +1459,20 @@ export async function build() {
   for (const [url, { html }] of pages) {
     const file = path.join(OUT, url, 'index.html');
     await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.writeFile(file, html);
+    await fs.writeFile(file, fingerprint(html));
   }
-  await fs.writeFile(path.join(OUT, '404.html'), page({
+  await fs.writeFile(path.join(OUT, '404.html'), fingerprint(page({
     url: '/404.html',
     title: 'Page not found',
     main: await readFragment('404.html'),
     noindex: true,
-  }));
+  })));
   await fs.writeFile(path.join(OUT, 'feed.xml'), feedXml(posts));
   await fs.writeFile(path.join(OUT, 'sitemap.xml'), sitemapXml(published.filter((u) => !categoryUrls.includes(u))));
   await fs.writeFile(path.join(OUT, 'robots.txt'), robotsTxt());
   for (const [name, text] of Object.entries(textFiles)) await fs.writeFile(path.join(OUT, name), text);
 
+  if (noSize.size) warn(`no intrinsic size written for these images (external, or not a PNG/JPEG the build can read): ${[...noSize].sort().join(', ')}`);
   return { posts: posts.length, categories: categories.length, projects: projects.length };
 }
 
